@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aster Guild · Mobile floor preview</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;color:#fff2eb;background:#141015;--ink:#171116;--line:#56353f;--text:#fff2eb;--muted:#cfaeaf;--red:#ff9da9;--gold:#efd09b}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#371b28,#141015 75%);min-height:100vh}button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2px solid #ffe2a7;outline-offset:3px}.shell{max-width:458px;min-height:100dvh;margin:auto;background:#1b1319;border-inline:1px solid #472e39;display:flex;flex-direction:column}.top{display:flex;align-items:center;justify-content:space-between;padding:20px 19px 14px;border-bottom:1px solid #422732}.brand{display:flex;align-items:center;gap:11px}.mark{width:42px;height:42px;display:grid;place-items:center;color:#ffadaf;background:#482935;border:1px solid #70444b;border-radius:11px}.mark svg{width:29px}.brand b{font:700 23px Georgia,serif;letter-spacing:-.35px}.eyebrow{font-size:9px;letter-spacing:.22em;color:var(--gold);font-weight:750;text-transform:uppercase}.muted{color:var(--muted);font-size:12px;line-height:1.5}.badgelite{border:1px solid #734957;color:#ffd7d5;border-radius:40px;padding:5px 8px;font-size:9px;text-transform:uppercase;letter-spacing:.09em;white-space:nowrap}.content{padding:18px 17px 13px;flex:1}.sectiontop{display:flex;justify-content:space-between;align-items:end;margin-bottom:13px}.sectiontop h1,.sectiontop h2{font:700 26px Georgia,serif;margin:4px 0 0}.counter{font-size:10px;color:#d5b9ae;padding-bottom:3px}.floor{width:100%;position:relative;border:1px solid #6a3d4d;border-radius:16px;background:radial-gradient(ellipse at 52% 43%,#4c2b39,#241820 78%);aspect-ratio:364/272;overflow:hidden}.floor svg{display:block;width:100%;height:100%}.desk{position:absolute;border:1px solid #bd737a;background:#24151beb;border-radius:8px;text-align:left;padding:6px 8px;box-shadow:0 4px 12px #160b1288;min-width:96px}.desk strong{display:block;font-size:12px;letter-spacing:.03em}.desk small{font-size:9px;color:#ffe0cf}.desk small:before{content:"";display:inline-block;background:#fac980;width:5px;height:5px;border-radius:50%;margin-right:5px;vertical-align:2px}.desk.vesper{top:16%;left:8%}.desk.cinder{bottom:15%;right:7%}.desk.cinder small:before{background:#f99caa}.roomcap{position:absolute;left:13px;bottom:11px;color:#e6c1bc;font-size:8px;letter-spacing:.16em;text-transform:uppercase}.card{background:#2a1c25;border:1px solid #523541;border-radius:14px;padding:13px;margin-top:13px}.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.pill{background:#4d3037;color:#ffd4bf;border:1px solid #71464d;padding:4px 7px;border-radius:10px;font-size:9px;white-space:nowrap}.card h2,.card h3{margin:6px 0;font-size:15px}.card p{margin:3px 0 0}.steps{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:10px;margin-top:12px;color:#d4b1b4}.steps .hot{color:#ffe4d8;font-weight:700}.cta{border:0;background:#ff9da9;color:#28131b;font-weight:780;font-size:13px;min-height:41px;padding:9px 12px;border-radius:10px}.cta:disabled{opacity:.6;cursor:default}.clear{background:transparent;border:1px solid #77505b}.dual{display:flex;gap:7px;margin-top:10px}.dual button{flex:1}.full{width:100%;margin-top:12px}.nav{position:sticky;bottom:0;background:#21161df8;border-top:1px solid #593643;padding:8px 12px max(8px,env(safe-area-inset-bottom));display:flex;gap:5px}.nav button{border:0;background:transparent;flex:1;min-height:44px;border-radius:8px;color:#e2bec3;font-size:10px;display:grid;place-content:center;gap:2px}.nav button[aria-selected=true]{background:#492a37;color:#ffe8de}.nav svg{margin:auto;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6}.note{font-size:10px;color:#cfaeaf;margin:10px 3px 0}.panel[hidden],dialog[hidden]{display:none}dialog{width:min(375px,90vw);border:1px solid #805162;border-radius:16px;background:#2a1c25;color:#fff2eb;padding:16px}dialog::backdrop{background:#140b11bd}pre{padding:12px;background:#191218;color:#f5c9cf;font-size:11px;white-space:pre-wrap;border-radius:8px}textarea{width:100%;min-height:75px;padding:10px;background:#191218;border:1px solid #77505b;border-radius:8px;color:inherit;font:inherit} @media(min-width:600px){.shell{min-height:0;margin:25px auto;border:1px solid #56353f;border-radius:22px;overflow:hidden}.nav{position:static}}
+</style>
+<body><main class="shell">
+<header class="top"><div class="brand"><div class="mark"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="currentColor" d="M4 7l9 5 5-2 5 2 9-5-3 17-11 8L7 24z"/><path fill="#482935" d="m9 17 7 3-3 2zm18 0-7 3 3 2z"/></svg></div><div><div class="eyebrow">Familiar workspace</div><b>Aster Guild</b></div></div><span class="badgelite">Concept preview</span></header>
+<div class="content">
+<section class="panel" id="floorPanel" aria-label="Guild floor">
+<div class="sectiontop"><div><div class="eyebrow">01 / Project floor</div><h1>The Ember Room</h1></div><span class="counter">2 familiars</span></div>
+<div class="floor">
+<svg viewBox="0 0 364 272" aria-label="An isometric room with two Familiar desks, lamps and bookshelves" role="img">
+<defs>
+<linearGradient id="fl" x2="1" y2="1"><stop stop-color="#6d3d4b"/><stop offset="1" stop-color="#30202d"/></linearGradient>
+<linearGradient id="wall" x2="0" y2="1"><stop stop-color="#4a2a3e"/><stop offset="1" stop-color="#251824"/></linearGradient>
+<linearGradient id="table" x2="1" y2="1"><stop stop-color="#bc7780"/><stop offset="1" stop-color="#724453"/></linearGradient>
+<radialGradient id="light"><stop stop-color="#ffb576" stop-opacity=".34"/><stop offset="1" stop-color="#ffb576" stop-opacity="0"/></radialGradient>
+<pattern id="tiles" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="matrix(1 .43 -1 .43 177 50)"><path d="M28 0H0V28" fill="none" stroke="#bc8290" stroke-opacity=".32"/></pattern>
+<symbol id="fox" viewBox="0 0 36 36"><path fill="currentColor" d="M4 7l9 5 5-2 5 2 9-5-3 17-11 8L7 24z"/><path fill="#2c1822" d="m9 17 7 3-3 2zm18 0-7 3 3 2zM16 26h4l-2 2z"/></symbol>
+<symbol id="station" viewBox="0 0 112 70"><path d="M8 41v21l7 4V49m83-3v15l7-4V43m-58 9v15l7 2V54" fill="#432937"/><path d="m5 36 45 18 61-26v10L50 65 5 46z" fill="#553142"/><path d="m5 36 61-26 45 18-61 26z" fill="url(#table)" stroke="#c7848d" stroke-width=".8"/><path d="m29 36 24 9 18-8-23-9z" fill="#412839"/><path d="m42 18 20 7 17-7v13l-17 7-20-7z" fill="#29212e"/><path d="m44 20 17 7v8l-17-6z" fill="#f9bb96"/><path d="m64 27 13-5v7l-13 6z" fill="#844858"/></symbol>
+</defs>
+<path d="M13 102 178 25 351 97 351 144 190 222 13 145z" fill="url(#wall)" stroke="#8c5266" stroke-width="1.1"/>
+<path d="M178 25v43M13 102l165-77 173 72" stroke="#9d6175" fill="none"/>
+<path d="M13 145 178 65 351 144 190 232Z" fill="url(#fl)"/>
+<path d="M13 145 178 65 351 144 190 232Z" fill="url(#tiles)" stroke="#a96574"/>
+<path d="M13 145l177 87 161-88v11l-161 89-177-88z" fill="#29202c" stroke="#704352"/>
+<path d="m57 110 22-11v28l-22 11zm24-12 21-11v28l-21 11z" fill="#321d2a" stroke="#87576b"/><path d="m59 119 18-9m6-3 17-9m-41 28 18-9m6-3 17-9" stroke="#e4a080" stroke-width="2" opacity=".6"/>
+<path d="m158 160 37-18 36 16-38 19z" fill="#713445" stroke="#c57988"/><path d="m168 160 27-13 25 11-28 13z" fill="none" stroke="#f3bb90" stroke-width="1"/>
+<ellipse cx="90" cy="144" rx="53" ry="43" fill="url(#light)"/><ellipse cx="283" cy="157" rx="62" ry="45" fill="url(#light)"/>
+<path d="M26 119v19m-4 1 9-4M326 116v22m-5-1 10 4" stroke="#b98365" stroke-width="3"/><path d="m21 116 10-6-1 10-8 4zm300-3 11 5-2 7-7-3z" fill="#ffc990"/>
+<use href="#station" x="85" y="102" width="108" height="66"/><use href="#station" x="207" y="145" width="106" height="66"/>
+<use href="#fox" x="103" y="100" width="28" height="28" color="#ffd69f"/><use href="#fox" x="230" y="139" width="27" height="27" color="#ff9b9f"/>
+<path d="m187 52 13 5-1 21-12-5z" fill="#874758" stroke="#d58891"/><path d="m192 59 3 2-1 6z" fill="#ffcd99"/>
+</svg>
+<button class="desk vesper" data-familiar="Vesper"><strong>Vesper</strong><small>Coordinating</small></button>
+<button class="desk cinder" data-familiar="Cinder"><strong>Cinder</strong><small id="deskStatus">Working</small></button>
+<div class="roomcap">Local desktop runner · demo</div>
+</div>
+<article class="card"><div class="row"><span class="eyebrow">Active task</span><span class="pill" data-task-status>In progress</span></div><h2>Polish the project README</h2><p class="muted">Cinder is preparing one reviewable patch.</p><div class="steps"><span>✓ Brief</span><span>›</span><span>✓ Assigned</span><span>›</span><span class="hot">Delivery review</span></div></article>
+<button class="cta full" data-tab="deliveries">Open sample delivery</button><p class="note">Tap a desk to see its role. Sample data only.</p>
+</section>
+<section class="panel" id="tasksPanel" hidden><div class="sectiontop"><div><div class="eyebrow">02 / Queue</div><h2>Tasks</h2></div></div><article class="card"><div class="row"><span class="eyebrow">Assigned to Cinder</span><span class="pill" data-task-status>In progress</span></div><h3>Polish the project README</h3><p class="muted">Change the title and verify the Markdown. Deliver one source patch. No builds, no pushes.</p><button class="cta full" data-tab="deliveries">Review sample output</button></article></section>
+<section class="panel" id="deliveriesPanel" hidden><div class="sectiontop"><div><div class="eyebrow">03 / Review tray</div><h2>Deliveries</h2></div></div><article class="card"><div class="row"><span class="eyebrow">Snapshot from Cinder</span><span class="pill" id="deliveryStatus">Awaiting review</span></div><h3>readme-title.diff</h3><pre>- # Sample App
++ # Aster Guild Demo
+
+Check: README heading renders.</pre><div class="dual"><button class="cta" id="approve">Approve</button><button class="cta clear" id="changes">Request changes</button></div><p class="note" id="result" aria-live="polite">Demo only. No files or repos will change.</p></article></section>
+</div>
+<nav class="nav" aria-label="Preview sections" role="tablist">
+<button role="tab" aria-selected="true" data-tab="floor"><svg viewBox="0 0 16 16"><path d="m1 6 7-4 7 4-7 4zM1 10l7 4 7-4"/></svg>Floor</button>
+<button role="tab" aria-selected="false" data-tab="tasks"><svg viewBox="0 0 16 16"><path d="M4 2h10v12H4zM1 5h6m-6 4h6"/></svg>Tasks</button>
+<button role="tab" aria-selected="false" data-tab="deliveries"><svg viewBox="0 0 16 16"><path d="M2 4h12v9H2zM2 8h4l1 2h2l1-2h4"/></svg>Deliveries</button>
+</nav></main>
+<dialog id="detail"><form method="dialog"><div class="eyebrow">Familiar desk</div><h2 id="detailName"></h2><p class="muted" id="detailText"></p><button class="cta full">Close</button></form></dialog>
+<dialog id="revision"><form method="dialog"><label for="feedback">What should Cinder change?</label><textarea id="feedback" maxlength="240" required></textarea><div class="dual"><button class="cta" value="send">Send demo note</button><button class="cta clear" value="cancel" formnovalidate>Cancel</button></div></form></dialog>
+<script>
+const $=id=>document.getElementById(id);
+function show(tab){['floor','tasks','deliveries'].forEach(k=>{$(k+'Panel').hidden=k!==tab});document.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)))}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+document.querySelectorAll('[data-familiar]').forEach(b=>b.onclick=()=>{$('detailName').textContent=b.dataset.familiar;$('detailText').textContent=b.dataset.familiar==='Vesper'?'Coordinates the floor, assigns the brief, and asks for review when the work is ready.':'Works in the selected desktop project and returns a snapshot for you to review.';$('detail').showModal()});
+function review(state){const approved=state==='Approved';$('deliveryStatus').textContent=state;document.querySelectorAll('[data-task-status]').forEach(x=>x.textContent=approved?'Done':'Revision queued');$('deskStatus').textContent=approved?'At desk':'Revising';$('result').textContent=approved?'Sample snapshot approved. No files changed.':'Sample revision queued. No work was started.';$('approve').disabled=approved;$('changes').disabled=approved}
+$('approve').onclick=()=>review('Approved');$('changes').onclick=()=>{$('revision').returnValue='';$('feedback').value='';$('revision').showModal()};$('revision').onclose=()=>{if($('revision').returnValue==='send'&&$('feedback').value.trim())review('Changes requested')};
+</script></body></html>
