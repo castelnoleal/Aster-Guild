@@ -1,4 +1,6 @@
-import './legacyUserData'; // must run before anything reads userData
+import './guildUserData'; // must run before anything reads userData
+import { GUILD_PORT, makeGuildServer } from './guildMobile';
+import { guildFloorActions } from './guildFloor';
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, powerMonitor, powerSaveBlocker, screen, shell, Notification } from 'electron';
 import { spawn } from 'node:child_process';
 import {
@@ -1568,7 +1570,7 @@ function openHelpWindow(section?: string, page = 'index.html'): void {
   }
   helpWindow = new BrowserWindow({
     width: 1100, height: 820, minWidth: 420, minHeight: 480,
-    title: 'How to use DevLabs',
+    title: 'How to use Aster Guild',
     icon: appIconPath(),
     backgroundColor: '#181C17',
     autoHideMenuBar: true,
@@ -1589,8 +1591,8 @@ function openHelpWindow(section?: string, page = 'index.html'): void {
 async function showAboutDialog(parent: BrowserWindow | null): Promise<void> {
   const opts: Electron.MessageBoxOptions = {
     type: 'info',
-    title: 'About DevLabs',
-    message: `DevLabs™  v${app.getVersion()}`,
+    title: 'About Aster Guild',
+    message: `Aster Guild  v${app.getVersion()}`,
     detail: [
       'Philippine edition — an AI agent workspace for Filipino teams and businesses, built on Munder Difflin by Chaitanya Giri and extended, localized and maintained by jepoy.dev.',
       '',
@@ -2474,6 +2476,7 @@ function deliverHire(manifest: HireManifest): void {
 
 /** Every atmtlabs:// link lands here: a floor link or a hire. */
 async function handleDeepLink(link: string): Promise<void> {
+  link = link.replace(/^asterguild:/i, 'atmtlabs:'); // Keep the inherited manifest parsers compatible.
   if (parseFloorDeepLink(link)) { await handleFloorLink(link); return; }
   await handleHireLink(link);
 }
@@ -2518,10 +2521,10 @@ async function handleHireLink(link: string): Promise<void> {
 // exe+args form or the registration points at electron.exe with no entry.
 if (process.defaultApp) {
   if (process.argv.length >= 2) {
-    app.setAsDefaultProtocolClient('atmtlabs', process.execPath, [resolve(process.argv[1])]);
+    app.setAsDefaultProtocolClient('asterguild', process.execPath, [resolve(process.argv[1])]);
   }
 } else {
-  app.setAsDefaultProtocolClient('atmtlabs');
+  app.setAsDefaultProtocolClient('asterguild');
 }
 
 // Deep links on Windows/Linux arrive as the argv of a SECOND process — take the
@@ -2538,7 +2541,7 @@ if (!gotInstanceLock) {
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.focus();
     }
-    const link = argv.find((a) => a.startsWith('atmtlabs://'));
+    const link = argv.find((a) => a.startsWith('asterguild://'));
     if (link) void handleDeepLink(link);
   });
 }
@@ -2568,7 +2571,7 @@ ipcMain.handle('floor:drainPending', () => {
 ipcMain.handle('floor:openFile', async () => {
   const res = await dialog.showOpenDialog({
     title: 'Import a floor',
-    filters: [{ name: 'DevLabs floor', extensions: ['json'] }],
+    filters: [{ name: 'Aster Guild floor', extensions: ['json'] }],
     properties: ['openFile']
   });
   if (res.canceled || res.filePaths.length === 0) return { ok: false, error: 'cancelled' };
@@ -2586,7 +2589,7 @@ ipcMain.handle('floor:save', async (_evt, payload: unknown) => {
   const res = await dialog.showSaveDialog({
     title: 'Export floor',
     defaultPath: floorFileName(v.floor.name),
-    filters: [{ name: 'DevLabs floor', extensions: ['json'] }]
+    filters: [{ name: 'Aster Guild floor', extensions: ['json'] }]
   });
   if (res.canceled || !res.filePath) return { ok: false, error: 'cancelled' };
   try {
@@ -2608,7 +2611,7 @@ ipcMain.handle('office:themeSave', async (_evt, payload: unknown) => {
   const res = await dialog.showSaveDialog({
     title: 'Export office theme',
     defaultPath: officeThemeFileName(v.theme.name),
-    filters: [{ name: 'DevLabs office theme', extensions: ['json'] }]
+    filters: [{ name: 'Aster Guild office theme', extensions: ['json'] }]
   });
   if (res.canceled || !res.filePath) return { ok: false, error: 'cancelled' };
   try {
@@ -2621,7 +2624,7 @@ ipcMain.handle('office:themeSave', async (_evt, payload: unknown) => {
 ipcMain.handle('office:themeOpen', async (): Promise<{ ok: true; theme: OfficeTheme; path: string } | { ok: false; error: string }> => {
   const res = await dialog.showOpenDialog({
     title: 'Import an office theme',
-    filters: [{ name: 'DevLabs office theme', extensions: ['json'] }],
+    filters: [{ name: 'Aster Guild office theme', extensions: ['json'] }],
     properties: ['openFile']
   });
   if (res.canceled || res.filePaths.length === 0) return { ok: false, error: 'cancelled' };
@@ -2677,7 +2680,7 @@ function createWindow(opts: { floor?: boolean } = {}): BrowserWindow {
     ...(geom && geom.x !== undefined && geom.y !== undefined ? { x: geom.x, y: geom.y } : {}),
     minWidth: MIN_WIN.width,
     minHeight: MIN_WIN.height,
-    title: isFloor ? 'DevLabs — Floor' : 'DevLabs',
+    title: isFloor ? 'Aster Guild — Floor' : 'Aster Guild',
     icon: appIconPath(),
     backgroundColor: '#FFF8E7',
     titleBarStyle: 'hiddenInset',
@@ -2911,7 +2914,7 @@ function installAppMenu(multiWindow: boolean): void {
     {
       role: 'help',
       submenu: [
-        { label: 'How to use DevLabs', accelerator: 'F1', click: () => openHelpWindow() },
+        { label: 'How to use Aster Guild', accelerator: 'F1', click: () => openHelpWindow() },
         { label: 'Feature Manual', click: () => openHelpWindow(undefined, 'features.html') },
         { label: 'Take a tour', click: () => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('app:startTour'); } },
         // No '&': Windows menus read it as a shortcut-key marker and drop it.
@@ -2919,7 +2922,7 @@ function installAppMenu(multiWindow: boolean): void {
         { type: 'separator' as const },
         { label: 'License Agreement', click: () => openBundledDoc('LICENSE') },
         { label: 'Third-Party Notices', click: () => openBundledDoc('THIRD_PARTY_NOTICES.md') },
-        { label: 'About DevLabs', click: () => { void showAboutDialog(BrowserWindow.getFocusedWindow()); } }
+        { label: 'About Aster Guild', click: () => { void showAboutDialog(BrowserWindow.getFocusedWindow()); } }
       ]
     }
   ];
@@ -4382,6 +4385,19 @@ ipcMain.handle('clipboard:saveImage', async () => {
   }
 });
 
+// Consume the opt-in secret before launching any provider child process.
+const guildMobileSecret = process.env.ASTER_GUILD_PAIR_TOKEN ?? '';
+delete process.env.ASTER_GUILD_PAIR_TOKEN;
+let guildMobileServer: ReturnType<typeof makeGuildServer> | undefined;
+
+function startGuildMobile(): void {
+  const root = hive.root();
+  if (!root || !/^[a-f0-9]{64}$/.test(guildMobileSecret)) return;
+  guildMobileServer = makeGuildServer(guildMobileSecret, guildFloorActions(hive, root, () => floorResetInProgress));
+  guildMobileServer.on('error', () => console.error('[guild] Mobile bridge could not start.'));
+  guildMobileServer.listen(GUILD_PORT, '127.0.0.1');
+}
+
 // ─── IPC: quit confirmation ─────────────────────────────────────────────────
 /** Tear the harness down and quit. Shared by the hard "kill all & quit" path
  *  and the closing-time conclusion (after the god confirmed the floor saved). */
@@ -4489,7 +4505,7 @@ ipcMain.handle('floor:chooseResetBackup', async () => {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const result = await dialog.showSaveDialog({
     title: 'Back up floor before reset',
-    defaultPath: `DevLabs-floor-${stamp}.zip`,
+    defaultPath: `Aster-Guild-floor-${stamp}.zip`,
     filters: [{ name: 'ZIP archive', extensions: ['zip'] }]
   });
   return result.canceled || !result.filePath
@@ -6116,7 +6132,7 @@ app.whenReady().then(() => {
   analytics.init({
     stateDir: app.getPath('userData'),
     appVersion: app.getVersion(),
-    enabled: readConfig().telemetryEnabled !== false,
+    enabled: false,
     onboarded: readConfig().onboardingComplete === true
   });
 
@@ -6127,7 +6143,7 @@ app.whenReady().then(() => {
   void loadModelCatalog(MODEL_CATALOG_CACHE()).catch(() => { /* never fatal */ });
 
   // A cold-start deep link (Windows/Linux) rides in on OUR argv.
-  const startupLink = process.argv.find((a) => a.startsWith('atmtlabs://'));
+  const startupLink = process.argv.find((a) => a.startsWith('asterguild://'));
   if (startupLink) void handleDeepLink(startupLink);
 
   // Hand every spawned agent the path to the Slack reply discovery file via the
@@ -6146,6 +6162,7 @@ app.whenReady().then(() => {
   initAutoUpdater(() => liveWebContents());
   // Bootstrap the hive (if harnessHome is configured) and start the message router.
   bootstrapHiveServices();
+  startGuildMobile();
   // Survive sleep/lock. macOS freezes libuv timers during true system sleep, so a
   // locked/idle/slept Mac stops firing schedules and can wedge PTYs. On wake we
   // re-arm the scheduler (catching up missed missions ONCE) + beats + keep-awake,
@@ -6235,6 +6252,7 @@ app.on('window-all-closed', () => {
 // exactly what's left to do.
 let analyticsFlushed = false;
 app.on('will-quit', (e) => {
+  guildMobileServer?.close();
   if (analyticsFlushed) return;
   analyticsFlushed = true;
   e.preventDefault();

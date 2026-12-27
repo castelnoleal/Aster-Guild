@@ -1,9 +1,9 @@
-appId: dev.jepoy.devlabs
-# appId changed with the DevLabs rebrand (was ph.automatika.jepoyfloorai, and
+appId: com.aster.guild
+# appId changed with the Aster Guild rebrand (was ph.automatika.jepoyfloorai, and
 # earlier ATMT Labs): older installs keep their own registry entry, so existing
 # users must install fresh (the updater does not migrate across appIds).
 # userData still carries over via src/main/legacyUserData.ts.
-productName: DevLabs
+productName: Aster Guild
 copyright: Copyright © 2026 Chaitanya Giri and jepoy.dev
 
 # Where electron-updater looks for new versions (latest*.yml + assets on GitHub
@@ -12,8 +12,8 @@ copyright: Copyright © 2026 Chaitanya Giri and jepoy.dev
 # knows which repo to poll.
 publish:
   provider: github
-  owner: jeffreycayao
-  repo: Dev-Labs
+  owner: castelnoleal
+  repo: Aster-Guild
 
 # Bake the update toast's "What's new" list straight into latest*.yml.
 #
@@ -42,9 +42,9 @@ afterSign: build/notarize.cjs
 # Register the atmtlabs:// URL scheme (shareable-hires deep link) in the
 # packaged app: CFBundleURLTypes on macOS, registry entries via NSIS on Windows.
 protocols:
-  - name: DevLabs
+  - name: Aster Guild
     schemes:
-      - atmtlabs
+      - asterguild
 
 # electron-vite emits the app into out/; package exactly that plus what the
 # runtime needs. node-pty is native, so keep it out of the asar.
@@ -122,15 +122,15 @@ mac:
   # the privacy prompt and, for a signed app, remembers the grant — so the user
   # is asked ONCE instead of on every agent action.
   extendInfo:
-    NSDocumentsFolderUsageDescription: "DevLabs runs your Claude Code agents, which read and write files in the project folders you point them at."
-    NSDesktopFolderUsageDescription: "DevLabs' agents may work on projects located on your Desktop."
-    NSDownloadsFolderUsageDescription: "DevLabs' agents may work on projects located in your Downloads."
-    NSRemovableVolumesUsageDescription: "DevLabs' agents may work on projects located on external volumes."
-    NSNetworkVolumesUsageDescription: "DevLabs' agents may work on projects located on network volumes."
+    NSDocumentsFolderUsageDescription: "Aster Guild runs your Claude Code agents, which read and write files in the project folders you point them at."
+    NSDesktopFolderUsageDescription: "Aster Guild' agents may work on projects located on your Desktop."
+    NSDownloadsFolderUsageDescription: "Aster Guild' agents may work on projects located in your Downloads."
+    NSRemovableVolumesUsageDescription: "Aster Guild' agents may work on projects located on external volumes."
+    NSNetworkVolumesUsageDescription: "Aster Guild' agents may work on projects located on network volumes."
     # The microphone is used by two opt-in, off-by-default voice features: Free
     # Flow dictation (Groq transcription) and Realtime Michael (live voice chat
     # with the orchestrator via OpenAI). Mic access only happens while one is on.
-    NSMicrophoneUsageDescription: "DevLabs uses your microphone only for its opt-in voice features: Free Flow dictation (transcribed by Groq into the message queue) and talking to Michael in real time (streamed to OpenAI). The mic is off unless you turn one of these on."
+    NSMicrophoneUsageDescription: "Aster Guild uses your microphone only for its opt-in voice features: Free Flow dictation (transcribed by Groq into the message queue) and talking to Michael in real time (streamed to OpenAI). The mic is off unless you turn one of these on."
   # Hardened runtime + entitlements so the spawned `claude` agents inherit this
   # app's TCC responsibility (one grant covers them all) and node-pty can load.
   hardenedRuntime: true
@@ -160,7 +160,7 @@ mac:
       arch: [universal]
     - target: zip
       arch: [universal]
-  artifactName: DevLabs-${version}-mac-${arch}.${ext}
+  artifactName: Aster Guild-${version}-mac-${arch}.${ext}
   # The universal merge refuses Mach-O files that are identical in the x64 and
   # arm64 halves unless listed here. The native modules' prebuilds folders hold
   # both darwin-x64 and darwin-arm64 binaries in each half (nothing is rebuilt
@@ -168,7 +168,7 @@ mac:
   x64ArchFiles: "Contents/Resources/app.asar.unpacked/node_modules/{better-sqlite3,node-pty}/prebuilds/**"
 
 dmg:
-  title: DevLabs ${version}
+  title: Aster Guild ${version}
 
 # ---- Windows ----
 win:
@@ -190,11 +190,11 @@ nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
-  artifactName: DevLabs-${version}-win-x64-setup.exe
-  shortcutName: DevLabs
+  artifactName: Aster Guild-${version}-win-x64-setup.exe
+  shortcutName: Aster Guild
 
 portable:
-  artifactName: DevLabs-${version}-win-x64-portable.exe
+  artifactName: Aster Guild-${version}-win-x64-portable.exe
 
 # ---- Linux ----
 linux:
@@ -203,4 +203,4 @@ linux:
   target:
     - target: AppImage
       arch: [x64]
-  artifactName: DevLabs-${version}-linux-x86_64.AppImage
+  artifactName: Aster Guild-${version}-linux-x86_64.AppImage

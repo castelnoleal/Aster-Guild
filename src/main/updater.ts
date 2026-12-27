@@ -1,3 +1,4 @@
+const GUILD_RELEASES_ENABLED = false; // Enable only after Guild owns a verified release feed.
 import { app, ipcMain, shell } from 'electron';
 import type { WebContents } from 'electron';
 import { execFile } from 'node:child_process';
@@ -318,7 +319,7 @@ function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
  * single blip no longer costs the session its ability to self-update.
  */
 async function runCheck(): Promise<{ ok: boolean; error?: string }> {
-  if (!REPO) { emit({ state: 'not-available' }); return { ok: true }; }
+  if (!GUILD_RELEASES_ENABLED || !REPO) { emit({ state: 'not-available' }); return { ok: true }; }
   if (!nativeUpdates) {
     // Awaited: the badge reads the status back as soon as this returns.
     if (await fallbackCheck(undefined, true)) return { ok: true };
@@ -540,7 +541,7 @@ export function initAutoUpdater(getWebContents: () => WebContents | null): void 
     return { ok: true };
   });
 
-  if (!app.isPackaged) return;
+  if (!app.isPackaged || !GUILD_RELEASES_ENABLED) return;
   if (started) return;
   started = true;
 

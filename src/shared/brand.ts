@@ -2,10 +2,10 @@
 // Public GitHub distribution repo for updates; remote catalogs are separate.
 
 /** electron-builder.yml `appId`; also the Windows taskbar/notification id (app.setAppUserModelId). */
-export const APP_ID = 'dev.jepoy.devlabs';
+export const APP_ID = 'com.aster.guild';
 /** Deep-link scheme for shareable hires (must match electron-builder.yml).
- * Kept as `atmtlabs` on purpose: links already shared by older builds use it. */
-export const PROTOCOL = 'atmtlabs';
+ * Legacy manifest spec identifiers remain compatible. */
+export const PROTOCOL = 'asterguild';
 
 // ---------------------------------------------------------------------------
 // Identifiers that still carry the pre-rebrand (ATMT Labs) name on purpose.
@@ -24,7 +24,7 @@ export const PROTOCOL = 'atmtlabs';
  * for updates. Never put a GitHub credential in the app bundle.
  * Keep this in sync with electron-builder.yml's publish block.
  */
-export const GITHUB_REPO = 'jeffreycayao/Dev-Labs';
+export const GITHUB_REPO = 'castelnoleal/Aster-Guild';
 export const GITHUB_REPO_URL = GITHUB_REPO ? `https://github.com/${GITHUB_REPO}` : '';
 
 /** Optional repository for public docs/hero.json and docs/model-catalog.json.

@@ -1,3 +1,7 @@
+# Aster Guild preview
+
+See [mobile preview and desktop setup](docs/ASTER-GUILD-PREVIEW.md). This branch is based on DevLabs; the upstream guide below describes the inherited product.
+
 <div align="center">
 
 <img src="./docs/images/devlabs-logo.png" alt="DevLabs" width="128">

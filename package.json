@@ -1,5 +1,5 @@
 {
-  "name": "devlabs",
+  "name": "aster-guild",
   "version": "4.8.5",
   "private": true,
   "description": "DevLabs — a local-first multi-agent harness that turns the CLI coding agents you already run into an office of agents on your machine.",
