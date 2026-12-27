@@ -1,0 +1,55 @@
+--- a/src/components/ChatView/ChatView.tsx
++++ b/src/components/ChatView/ChatView.tsx
+@@ -1,8 +1,10 @@
+ import * as React from 'react';
+ import {
++  Alert,
+   FlatList,
+   FlatListProps,
+   Platform,
++  Share,
+   StatusBar,
+   View,
+   TouchableOpacity,
+@@ -68,6 +70,7 @@
+ import {openMicSettings} from '../../utils/asrMicPermission';
+ import type {AsrErrorKind} from '../../services/asr';
+ import {MessageType, PressPointEvent, User} from '../../utils/types';
++import {derivedText} from '../../utils/chat';
+ import {Pal} from '../../types/pal';
+ import {
+   calculateChatMessages,
+@@ -766,6 +769,33 @@
+         });
+       }
+
++      if (Platform.OS === 'android') {
++        const brief = derivedText(selectedMessage).trim();
++        if (brief) {
++          baseItems.push({
++            label: 'Share to Aster Guild',
++            onPress: () => {
++              handleMenuDismiss();
++              if (brief.length > 3000) {
++                Alert.alert(
++                  'Shorten the Guild brief',
++                  'Copy and edit the brief to 3,000 characters or less.',
++                );
++                return;
++              }
++              void Share.share(
++                {message: brief},
++                {dialogTitle: 'Share to Aster Guild'},
++              ).catch(() => {
++                Alert.alert('Could not open Android sharing');
++              });
++            },
++            icon: () => <CopyIcon stroke={theme.colors.primary} />,
++            disabled: false,
++          });
++        }
++      }
++
+       if (!isAuthor) {
+         baseItems.push({
+           label: regenerateLabel,

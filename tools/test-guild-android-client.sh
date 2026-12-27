@@ -8,9 +8,10 @@ pid=''
 trap 'if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; fi; rm -rf "$work"' EXIT
 mkdir "$work/classes"
 base=android-companion/src/com/aster/guild/companion
-javac -cp "$jsonjar" -d "$work/classes" "$base"/Guild{Endpoint,Client}.java android-companion/test/*.java
+javac -cp "$jsonjar" -d "$work/classes" "$base"/Guild{Endpoint,Client,Handoff}.java android-companion/test/*.java
 classpath="$work/classes:$jsonjar"
 java -cp "$classpath" com.aster.guild.companion.GuildEndpointTest
+java -cp "$classpath" com.aster.guild.companion.GuildHandoffTest
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$work/key" -out "$work/cert" \
   -subj '/CN=desktop.demo.ts.net' -addext 'subjectAltName=DNS:desktop.demo.ts.net' >/dev/null 2>&1
 keytool -importcert -noprompt -alias guild-local-fixture -file "$work/cert" -keystore "$work/trust.p12" -storepass changeit >/dev/null 2>&1

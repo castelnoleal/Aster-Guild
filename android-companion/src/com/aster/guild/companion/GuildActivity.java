@@ -2,6 +2,7 @@ package com.aster.guild.companion;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -33,16 +34,41 @@ public final class GuildActivity extends Activity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private LinearLayout root, page;
     private TextView status;
-    private boolean busy, inRoom;
+    private boolean busy, inRoom, deferredShare;
     private WebView room;
     private GuildClient client;
     private JSONObject snapshot;
     private String pendingId, pendingBrief;
     private String draft = "";
+    private final GuildHandoff handoff = new GuildHandoff();
+
+    private String connectionLabel() {
+        return client == null ? "Offline preview · No device paired" : "Paired · Live desktop";
+    }
+
+    private void readHandoff(Intent intent) {
+        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction()) || !GuildHandoff.PLAIN_TEXT.equals(intent.getType())) return;
+        try {
+            handoff.offer(intent.getCharSequenceExtra(Intent.EXTRA_TEXT));
+        } catch (RuntimeException malformedExtras) {
+            handoff.offer(null);
+        }
+        // Never replay the external payload if Android recreates this Activity.
+        setIntent(new Intent(Intent.ACTION_MAIN));
+    }
+
+    @Override public void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
+        readHandoff(intent);
+        if (!busy) home(connectionLabel());
+        else deferredShare = true;
+    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        home("Offline preview · No device paired");
+        readHandoff(getIntent());
+        home(connectionLabel());
     }
 
     private int dp(int value) { return Math.round(getResources().getDisplayMetrics().density * value); }
@@ -121,7 +147,9 @@ public final class GuildActivity extends Activity {
     }
     private void home(String message) {
         inRoom = false;
+        deferredShare = false;
         frame(message, true);
+        showSharedDraft();
         button("Explore the offline Guild", this::demo);
         if (client == null) {
             line("Pair your desktop", 21, INK);
@@ -215,6 +243,34 @@ public final class GuildActivity extends Activity {
             }
         }
     }
+    private void showSharedDraft() {
+        if (handoff.hasError()) {
+            line("Share plain text between 1 and 3,000 characters. Your current draft was not changed.", 14, ROSE);
+        }
+        if (!handoff.hasText()) return;
+        line("Text shared to Guild", 21, INK);
+        line("Nothing has been sent to your PC. Review the text before using it as a draft.", 15, INK);
+        button("Review shared text", () -> {
+            String incoming = handoff.text();
+            if (incoming == null) return;
+            new AlertDialog.Builder(this).setTitle("Use this as a Guild draft?")
+                .setMessage(incoming + (draft.isEmpty() ? "" : "\n\nThis replaces your current unsent draft."))
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Use as draft", (d, w) -> {
+                    if (pendingId != null) {
+                        status.setText("Resolve the earlier send before replacing your draft.");
+                        return;
+                    }
+                    String accepted = handoff.accept(incoming);
+                    if (accepted != null) {
+                        draft = accepted;
+                        home(client == null ? "Draft ready · Pair a desktop when you’re ready" : "Draft ready · Not sent");
+                    }
+                }).show();
+        });
+        button("Discard shared text", () -> { handoff.discard(); home(connectionLabel()); });
+    }
+
     private void refresh(String message) {
         run("Refreshing desktop…", client::floor, data -> {
             snapshot = data;
@@ -230,6 +286,7 @@ public final class GuildActivity extends Activity {
     }
     private void openFile(String task, String delivery, String filename, boolean reviewable) {
         run("Opening saved snapshot…", () -> client.call("file", payload("id", task, "delivery", delivery, "file", filename)), result -> {
+            if (deferredShare) home(connectionLabel());
             TextView body = new TextView(this);
             body.setText(result.optString("text"));
             body.setTextIsSelectable(true);
@@ -286,6 +343,7 @@ public final class GuildActivity extends Activity {
                 runOnUiThread(() -> {
                     if (isDestroyed()) return;
                     busy = false;
+                    if (deferredShare) home(connectionLabel());
                     if (e instanceof SSLException) status.setText("The desktop’s HTTPS certificate could not be verified.");
                     else if (e instanceof org.json.JSONException) status.setText("The desktop returned invalid Guild data.");
                     else if (e instanceof java.net.SocketTimeoutException || e instanceof java.net.UnknownHostException ||
