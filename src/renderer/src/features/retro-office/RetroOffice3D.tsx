@@ -157,6 +157,8 @@ import type {
   SceneActor,
 } from "@/features/retro-office/core/types";
 import type { NavGrid } from "@/features/retro-office/core/navigation";
+import { guildFamiliarFor } from "@shared/guildFamiliar";
+import { guildFormOverride, setGuildFormOverride } from "./objects/guildFormOverride";
 import { AgentModel as AgentObjectModel } from "@/features/retro-office/objects/agents";
 import { JukeboxModel as InteractiveJukeboxModel } from "@/features/retro-office/objects/Jukebox";
 import {
@@ -5968,6 +5970,9 @@ export const RetroOffice3D = memo(function RetroOffice3D({
         contextMenu &&
         (() => {
           const agent = agents.find((a) => a.id === contextMenu.id);
+          const isManager = agent?.id === "god" || Boolean(agent && agent.id === bossAgentId);
+          const familiar = agent ? guildFamiliarFor(agent.name, isManager) : undefined;
+
           return (
             <div
               className="absolute z-50 bg-[var(--color-office-bg-1)] border border-amber-800/30 rounded-lg shadow-xl overflow-hidden"
@@ -5988,6 +5993,23 @@ export const RetroOffice3D = memo(function RetroOffice3D({
               >
                 Copy ID
               </button>
+              {familiar && (
+                <label className="flex flex-col gap-1 px-3 py-2 text-xs text-amber-200/80 border-t border-amber-900/20">
+                  Familiar form
+                  <select
+                    className="rounded bg-slate-900 px-2 py-1 text-amber-100"
+                    aria-label={`${familiar} appearance`}
+                    defaultValue={String(guildFormOverride(contextMenu.id) ?? "auto")}
+                    onChange={(event) => setGuildFormOverride(contextMenu.id, event.currentTarget.value)}
+                  >
+                    <option value="auto">Automatic</option>
+                    <option value="0">Light</option>
+                    <option value="1">Moderate</option>
+                    <option value="2">Full (human)</option>
+                  </select>
+                </label>
+              )}
+
             </div>
           );
         })()}

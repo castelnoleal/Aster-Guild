@@ -18,7 +18,19 @@ import type {
 import { AgentModelProps } from "@/features/retro-office/objects/types";
 
 import { guildFamiliarFor } from "@shared/guildFamiliar";
-import { guildAction, paintGuildActor } from "@shared/guildMotion.mjs";
+import { guildAction, guildActorForm, paintGuildActor } from "@shared/guildMotion.mjs";
+
+import { guildFormOverride } from "./guildFormOverride";
+import guildActorAtlasUrl from "@/assets/guild/familiars-anime.webp";
+
+let guildActorAtlas: HTMLImageElement | undefined;
+function actorAtlas(): HTMLImageElement {
+  if (!guildActorAtlas) {
+    guildActorAtlas = new Image();
+    guildActorAtlas.src = guildActorAtlasUrl;
+  }
+  return guildActorAtlas;
+}
 
 const MAX_NAMEPLATE_TEXT_LENGTH = 10;
 // Three short lines at most: the bubble is a glance, the full reply is one click away.
@@ -138,7 +150,7 @@ export const AgentModel = memo(function AgentModel({
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.generateMipmaps = false;
     texture.minFilter = THREE.LinearFilter;
-    return { ctx, texture, lastFrame: -1, facing: 1 };
+    return { ctx, texture, atlas: actorAtlas(), lastFrame: -1, facing: 1 };
   }, [familiar]);
   const reduceMotion = useRef(false);
   useEffect(() => {
@@ -280,7 +292,7 @@ export const AgentModel = memo(function AgentModel({
           if (Math.abs(screenTravel) > 0.002) familiarRig.facing = Math.sign(screenTravel);
         }
         paintGuildActor(familiarRig.ctx, familiar, action, clock.elapsedTime + (agent.phaseOffset ?? 0),
-          familiarRig.facing, reduceMotion.current);
+          familiarRig.facing, reduceMotion.current, familiarRig.atlas, guildFormOverride(agentId) ?? guildActorForm(agent.status, liveStatus));
         familiarRig.texture.needsUpdate = true;
       }
     }

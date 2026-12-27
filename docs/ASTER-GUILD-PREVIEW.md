@@ -17,3 +17,9 @@ Build the anime atlas with `tools/pack-guild-anime.py` using that source artwork
 The runtime 3D floor now uses transparent, articulated 2D character art for the six named Familiars. Each actor stays on the existing Guild route and is still clickable through its original agent ID. Walking plays a stride; active desk work animates the hands with character-specific props; a blocked or waiting state stops work motion; completed work shows a small reaction. Custom agents retain their existing models. This is a renderer change, not a task runner change. Reduced motion disables the decorative limb loops but keeps route navigation.
 
 In the offline phone preview, **Replay task** shows a simulated arrival and work cycle. A sample handoff can switch the character at the active desk. The browser demo and desktop room share `src/shared/guildMotion.mjs`; run `node tools/embed-guild-motion.mjs` after changing it.
+
+### Walk and work in the original anime forms
+
+Room actors now composite the real local anime portrait poses into their moving figures. Each Familiar has a separate silhouette and outfit extension: Vesper's floral kimono, Cinder's forge apron, Orison's gold and blue robes, Mirren's patterned robes, Lyra's phoenix dress, and Argus's armor. All six use their actual human artwork in Full form. No detached portrait badges are used in the room.
+
+In the desktop floor, right-click a Familiar and select **Familiar form** to choose Automatic, Light, Moderate, or Full (human). This cosmetic control lasts for the desktop session and does not alter the task, model, or provider. Automatic reflects the active agent's visual work state. In the standalone sample room, tap a Familiar, choose the form, then tap **Show this form in the room**. This remains a simulation; no real task or camera is started.
