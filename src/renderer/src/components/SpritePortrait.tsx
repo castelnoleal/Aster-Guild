@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { paintCastPortrait, type OfficeCharacterName } from '@/scene/office/cast';
+import guildAtlas from '@/assets/guild/familiars.png';
+import { GUILD_FAMILIARS, guildFamiliarFor, guildPortraitState } from '../../../shared/guildFamiliar';
+import './GuildPortrait.css';
 import { PORTRAIT_W, PORTRAIT_H } from '@/scene/office/portraitArt';
 import { accentByName, accentLightByName, hex, type AccentColorName } from '@/design/tokens';
 
@@ -8,6 +11,9 @@ const FRAME_H = PORTRAIT_H;
 
 export interface SpritePortraitProps {
   character: OfficeCharacterName;
+  familiarName?: string;
+  isManager?: boolean;
+  status?: string;
   /** Pixels per source pixel. Whole numbers are exact; half-steps (1.5, 2.5)
    *  double every other row, which pixel art survives. The blit runs with
    *  smoothing off, so nothing here is ever interpolated. */
@@ -27,7 +33,7 @@ const devicePixels = () =>
 
 /** Static head-and-shoulders portrait of an Office cast member (drawn in code). */
 export function SpritePortrait({
-  character,
+  character, familiarName, isManager, status,
   scale = 2,
   background = 'transparent',
   accent
@@ -40,6 +46,7 @@ export function SpritePortrait({
   const w = Math.round(FRAME_W * scale);
   const h = Math.round(FRAME_H * scale);
   const dpr = devicePixels();
+  const familiar = familiarName ? guildFamiliarFor(familiarName, isManager) : undefined;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -59,7 +66,17 @@ export function SpritePortrait({
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
     paintCastPortrait(ctx, character, scale * dpr, false).catch(() => { /* asset load race */ });
-  }, [character, scale, background, accent, dpr]);
+  }, [character, scale, background, accent, dpr, familiar]);
+
+  if (familiar) {
+    const row = GUILD_FAMILIARS.indexOf(familiar);
+    const { moving, form } = guildPortraitState(status);
+    const size = Math.max(24, Math.min(w, h));
+    return <span className="guild-familiar-portrait" aria-hidden data-moving={moving} style={{
+      width: size, height: size, backgroundImage: `url(${guildAtlas})`,
+      '--guild-x': `${form * 40}%`, '--guild-y': `${row * 20}%`, '--guild-blink': `${form * 40 + 20}%`
+    } as React.CSSProperties} />;
+  }
 
   return (
     <canvas

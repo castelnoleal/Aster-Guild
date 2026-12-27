@@ -1,0 +1,18 @@
+.guild-familiar-portrait {
+  flex: none;
+  background-size: 600% 600%;
+  background-repeat: no-repeat;
+  background-position: var(--guild-x) var(--guild-y);
+  image-rendering: pixelated;
+}
+.guild-familiar-portrait[data-moving="true"] {
+  animation: guild-familiar-blink 5.2s step-end infinite;
+}
+.guild-familiar-portrait[data-moving="false"] { opacity: .55; filter: saturate(.4); }
+@keyframes guild-familiar-blink {
+  0%, 95%, 100% { background-position: var(--guild-x) var(--guild-y); }
+  92%, 97% { background-position: var(--guild-blink) var(--guild-y); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guild-familiar-portrait[data-moving="true"] { animation: none; }
+}

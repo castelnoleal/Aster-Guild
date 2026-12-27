@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import type { HiveManager, HiveTask } from './hive';
 import type { GuildActions } from './guildMobile';
+import { guildFamiliarFor } from '../shared/guildFamiliar';
 
 export function guildFloorActions(hive: HiveManager, root: string, paused: () => boolean): GuildActions {
   const requireFloor = () => {
@@ -19,8 +20,10 @@ export function guildFloorActions(hive: HiveManager, root: string, paused: () =>
     snapshot() {
       const list = guildTasks();
       const { agents, godId } = hive.registry();
-      const desks = Object.values(agents).filter(a => a.id === godId || a.name.toLowerCase() === 'cinder')
-        .map(a => ({ id: a.id, role: a.id === godId ? 'Vesper' : 'Cinder', status: a.status }));
+      const desks = Object.values(agents).flatMap(a => {
+        const role = guildFamiliarFor(a.name, a.id === godId);
+        return role ? [{ id: a.id, role, status: a.status }] : [];
+      });
       return { version: 1, desks, tasks: list.slice(-12).reverse().map(t => ({
         id: t.id.slice('aster-guild-'.length), title: t.title, status: t.status,
         deliveries: snapshots(t.id).slice(0, 5).map(d => ({ id: d.id, status: d.status, files: d.files }))

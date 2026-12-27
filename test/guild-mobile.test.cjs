@@ -87,3 +87,14 @@ test('real hive route creates an immutable delivery and applies mobile review', 
   home = project;
   assert.throws(() => api.snapshot(), /floor changed/);
 });
+
+test('Familiar roster and art modes do not change routing or existing identities', () => {
+  const {GUILD_FAMILIARS, guildFamiliarFor, guildPortraitState} = require('../src/shared/guildFamiliar.ts');
+  assert.deepEqual(GUILD_FAMILIARS, ['Vesper','Cinder','Orison','Mirren','Lyra','Argus']);
+  for (const familiar of GUILD_FAMILIARS) assert.equal(guildFamiliarFor(familiar.toLowerCase()), familiar);
+  assert.equal(guildFamiliarFor('Custom developer'), undefined);
+  assert.equal(guildFamiliarFor('Ramon', true), 'Vesper');
+  assert.equal(guildPortraitState('working').form, 1);
+  assert.equal(guildPortraitState('thinking').form, 2);
+  assert.equal(guildPortraitState('ghost').moving, false);
+});
