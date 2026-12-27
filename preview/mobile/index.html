@@ -468,7 +468,7 @@ function paintGuildTurnaround(ctx,atlas,name,form,direction,action,seconds,reduc
   const phase=reduced?0:seconds*11.5;
   const step=Math.sin(phase), opposite=Math.sin(phase+Math.PI);
   const bounce=moving?Math.abs(Math.sin(phase)) * -3:reduced||seat?0:Math.sin(seconds*2.3)*.9;
-  const w=104,h=seat?128:158,y=174-h;
+  const w=104,h=seat?164:158,y=174-h;
   const pose=action==='work'&&!seat?15:0;
   ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
   ctx.save();ctx.scale(ctx.canvas.width/144,ctx.canvas.height/180);
