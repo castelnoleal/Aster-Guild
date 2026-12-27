@@ -164,6 +164,7 @@ import { AgentModel as AgentObjectModel } from "@/features/retro-office/objects/
 import { JukeboxModel as InteractiveJukeboxModel } from "@/features/retro-office/objects/Jukebox";
 import {
   FurnitureModel as GenericFurnitureModel,
+  guildDeskSurface,
   InstancedFurnitureItems as InstancedFurnitureItemsModel,
   PlacementGhost as FurniturePlacementGhost,
 } from "@/features/retro-office/objects/furniture";
@@ -5062,10 +5063,8 @@ export const RetroOffice3D = memo(function RetroOffice3D({
                 const desk = deskItems[assignedDeskIndexByAgentId[agent.id]];
                 const familiar = guildFamiliarFor(agent.name, agent.id === bossAgentId);
                 if (!desk || !familiar) return null;
-                const width = desk.w ?? 100, height = desk.h ?? 60;
-                const [wx,,wz] = toWorld(desk.x+width/2,desk.y+height/2);
                 return <GuildDeskTools key={agent.id} familiar={familiar}
-                  position={[wx-.18,.59+(desk.elevation??0),wz]}
+                  position={guildDeskSurface(desk)}
                   rotation={getItemRotationRadians(desk)} active={agent.status==="working"} />;
               })}
               {furniture.map((item) =>

@@ -13,32 +13,47 @@ export function guildTurnaroundFrame(name, form, direction) {
   return {row:row*3+Math.min(2,Math.max(0,form|0)), col:d>4?8-d:d, flip:d>4};
 }
 
-export function drawGumihoTails(ctx, form, action, seconds, reduced=false) {
-  const high=form!==0;
-  const base=high?'#ece1de':'#a74450',inner=high?'#b6a5b7':'#722e43',tip=high?'#f9eee5':'#ffdec6';
-  const y=113, swing=reduced?0:Math.sin(seconds*(action==='walk'?4.8:2.2));
-  // Visually distinct, countable tips: exactly nine individually anchored tails.
-  for(let i=0;i<9;i++){
-    const a=(i-4)*.345, xx=Math.sin(a)*(i%2?67:65), yy=i===4?-8:y-Math.cos(a)*(i%2?94:92);
-    const sw=swing*(i-4)*1.1;
-    ctx.beginPath();ctx.moveTo(0,y);
-    if(i===4){
-      ctx.bezierCurveTo(-10,y-14,-13,yy+20,2,yy);
-      ctx.bezierCurveTo(11,yy+15,12,y-23,1,y-4);
-    }else{
-      const sign=Math.sign(xx);
-      ctx.bezierCurveTo(xx*.36,y+12,xx*.90+sw+sign*6,yy+21,xx+sw,yy);
-      ctx.bezierCurveTo(xx*.58+sw-sign*5,yy+1,xx*.20,y-15,-2,y-4);
-    }
-    ctx.closePath();ctx.fillStyle=base;ctx.fill();ctx.lineWidth=1.1;ctx.strokeStyle=inner;ctx.stroke();
-    ctx.beginPath();ctx.moveTo(xx+sw,yy);
-    if(i===4){ctx.quadraticCurveTo(8,yy+13,6,yy+20);ctx.quadraticCurveTo(-6,yy+17,xx+sw,yy);}
-    else {ctx.quadraticCurveTo(xx*.93+sw,yy+17,xx*.79+sw,yy+21);ctx.quadraticCurveTo(xx*.59+sw,yy+10,xx+sw,yy);}
-    ctx.fillStyle=tip;ctx.fill();
+export function guildTailTarget(action,seated=false) {
+  return seated || action==='work'||action==='walk'||action==='away' ? 0 : 1;
+}
+
+export function advanceGuildTails(value,target,delta,reduced=false) {
+  if(reduced)return target;
+  const gain=1-Math.exp(-Math.max(0,Math.min(delta,.15))*(target>value?3.4:5.0));
+  const next=value+(target-value)*gain;
+  return Math.abs(next-target)<.004?target:next;
+}
+
+export function drawGumihoTails(ctx,form,action,seconds,reduced=false,spread=0) {
+  const white=form!==0;
+  const y=119, p=Math.max(0,Math.min(1,spread));
+  const flow=reduced?0:Math.sin(seconds*2);
+  const stem=white?'#877987':'#692f3b',bright=white?'#f6eeea':'#e18779';
+  // The nine-tail silhouette gathers into one fox tail as she sits or walks.
+  const layers=p<.055?[4]:[0,8,1,7,2,6,3,5,4];
+  for(const i of layers){
+    const index=i-4;
+    if(index && p<.16+Math.abs(index)*.038)continue;
+    const length=55+Math.sin(i*1.64)*7;
+    const sweep=.70*(1-p)+index*.17*p;
+    const phaseWiggle=reduced?0:Math.sin(seconds*2.45-i*.48)*(.15+1.65*p);
+    const x=17+Math.sin(sweep)*length+flow*1.25+phaseWiggle;
+    const yp=y-Math.cos(sweep)*length-(index===0?3:0);
+    const main=ctx.createLinearGradient(0,y,x,yp);
+    main.addColorStop(0,stem);main.addColorStop(.53,white?'#d6c5cc':'#b95c61');
+    main.addColorStop(.85,bright);main.addColorStop(1,white?'#fff6e8':'#fbd8b6');
+    const width=index===0?8:6.7, root=-4+index*.30*p;
+    ctx.save();
+    ctx.globalAlpha*=index===0?1:Math.min(1,(p-.13-Math.abs(index)*.036)*2.25);
+    ctx.beginPath();ctx.moveTo(root,y);
+    ctx.bezierCurveTo(x*.31,y+12,x+width+4,yp+length*.46,x,yp);
+    ctx.bezierCurveTo(x-width*.68,yp+length*.21,x*.22,y-length*.21,root-2,y-5);
+    ctx.closePath();ctx.fillStyle=main;ctx.fill();ctx.strokeStyle=stem;ctx.lineWidth=.72;ctx.stroke();
+    ctx.restore();
   }
 }
 
-export function paintGuildTurnaround(ctx,atlas,name,form,direction,action,seconds,reduced=false,seatedAtlas=null,preferSeat=false) {
+export function paintGuildTurnaround(ctx,atlas,name,form,direction,action,seconds,reduced=false,seatedAtlas=null,preferSeat=false,tailSpread=0) {
   if(!atlas?.complete || atlas.naturalWidth!==480 || atlas.naturalHeight!==2592)return false;
   const frame=guildTurnaroundFrame(name,form,direction);
   const seat=(preferSeat||action==='work')&&seatedAtlas?.complete&&seatedAtlas.naturalWidth===480&&seatedAtlas.naturalHeight===2592;
@@ -55,7 +70,7 @@ export function paintGuildTurnaround(ctx,atlas,name,form,direction,action,second
   ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
   ctx.save();ctx.scale(ctx.canvas.width/144,ctx.canvas.height/180);
   ctx.translate(72,y+pose+bounce);ctx.scale(frame.flip?-1:1,1);
-  if(name==='Vesper')drawGumihoTails(ctx,form,action,seconds,reduced);
+  if(name==='Vesper')drawGumihoTails(ctx,form,action,seconds,reduced,tailSpread);
   if(action==='away')ctx.globalAlpha=.5;
   const dx=-w/2;
   if(moving){

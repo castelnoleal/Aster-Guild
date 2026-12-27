@@ -164,6 +164,13 @@ const resolveFurnitureTemplate = (params: {
   return template;
 };
 
+// Use the same matrix as the visible desk GLB. The source tabletop top is
+// at y=.3844 and spans local x 0.. .724 and z -.38..0.
+export function guildDeskSurface(item: FurnitureItem): [number,number,number] {
+  const v = new THREE.Vector3(.39,.3844,-.19).applyMatrix4(buildFurnitureItemMatrix(item,"desk_cubicle"));
+  return [v.x,v.y+.007,v.z];
+}
+
 const buildFurnitureItemMatrix = (item: FurnitureItem, itemType: string) => {
   const [wx, , wz] = toWorld(item.x, item.y);
   const yOffset = (FURNITURE_Y_OFFSET[itemType] ?? 0) + (item.elevation ?? 0);

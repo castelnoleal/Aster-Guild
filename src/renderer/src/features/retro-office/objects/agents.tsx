@@ -20,7 +20,7 @@ import { AgentModelProps } from "@/features/retro-office/objects/types";
 import { guildFamiliarFor } from "@shared/guildFamiliar";
 import { guildAction, guildActorForm, paintGuildActor } from "@shared/guildMotion.mjs";
 
-import { directionForGuildAngle, paintGuildTurnaround } from "@shared/guildTurnaround.mjs";
+import { advanceGuildTails, directionForGuildAngle, guildTailTarget, paintGuildTurnaround } from "@shared/guildTurnaround.mjs";
 import { guildFormOverride } from "./guildFormOverride";
 import guildSeatedAtlasUrl from "@/assets/guild/familiar-seated.webp";
 import { vesperForm, vesperModelKey } from "@shared/guildMission.mjs";
@@ -159,7 +159,7 @@ export const AgentModel = memo(function AgentModel({
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.generateMipmaps = false;
     texture.minFilter = THREE.LinearFilter;
-    return { ctx, texture, atlas: actorAtlas(), seated: seatedAtlas(), lastFrame: -1 };
+    return { ctx, texture, atlas: actorAtlas(), seated: seatedAtlas(), tailSpread: 0, tailTime: -1, lastFrame: -1 };
   }, [familiar]);
   const reduceMotion = useRef(false);
   useEffect(() => {
@@ -303,7 +303,14 @@ export const AgentModel = memo(function AgentModel({
         const cameraBearing = Math.atan2(camera.position.x - wx, camera.position.z - wz);
         const direction = directionForGuildAngle(agent.facing - cameraBearing);
         const time = clock.elapsedTime + (agent.phaseOffset ?? 0);
-        if (!paintGuildTurnaround(familiarRig.ctx, familiarRig.atlas, familiar, form, direction, action, time, reduceMotion.current, familiarRig.seated, agent.state === "sitting")) {
+        if (familiar === "Vesper") {
+          const delta = familiarRig.tailTime < 0 ? 0 : time - familiarRig.tailTime;
+          familiarRig.tailTime = time;
+          familiarRig.tailSpread = advanceGuildTails(familiarRig.tailSpread,
+            guildTailTarget(action, agent.state === "sitting"), delta, reduceMotion.current);
+        }
+
+        if (!paintGuildTurnaround(familiarRig.ctx, familiarRig.atlas, familiar, form, direction, action, time, reduceMotion.current, familiarRig.seated, agent.state === "sitting", familiarRig.tailSpread)) {
           paintGuildActor(familiarRig.ctx, familiar, action, time, 1, reduceMotion.current);
         }
         familiarRig.texture.needsUpdate = true;

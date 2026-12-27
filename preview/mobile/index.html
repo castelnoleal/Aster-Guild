@@ -32,6 +32,13 @@
 .floor .table-props{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .table-props [hidden]{display:none}.station-card h3{margin:5px 0}.station-card .row{align-items:start}
 .pose-select{display:flex;gap:6px;width:100%}.pose-select button{flex:1}.pose-select button[aria-pressed=true]{background:#ef9da7;color:#2c1921}
+
+.floor .guild-room-webgl{position:absolute;display:block;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.floor.room-live>svg,.floor.room-live>canvas.actor{visibility:hidden}
+.floor.room-live>.desk.vesper{left:5%;top:6%;z-index:4}
+.floor.room-live>.desk.cinder{bottom:7%;right:4%;z-index:4}
+.floor.room-live .station-hotspot{transform:translate(-28%,-52%);z-index:5}
+.floor.room-live .roomcap{bottom:4%;left:3%;font-size:7px}
 </style>
 <body><main class="shell">
 <header class="top"><div class="brand"><div class="mark"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="currentColor" d="M4 7l9 5 5-2 5 2 9-5-3 17-11 8L7 24z"/><path fill="#482935" d="m9 17 7 3-3 2zm18 0-7 3 3 2z"/></svg></div><div><div class="eyebrow">Familiar workspace</div><b>Aster Guild</b></div></div><span class="badgelite">Concept preview</span></header>
@@ -87,7 +94,7 @@
 </div>
 <div class="row motion-line"><span class="demo-motion-label" id="motionLabel" aria-live="polite">Cinder is walking to the desk</span><button class="mini" id="replayMotion">Replay task</button></div>
 <article class="card mission-preview" id="missionDraft" hidden><div class="eyebrow">Mission staged · review before delegation</div><h3 id="stagedTitle"></h3><p class="muted" id="stagedAnswer"></p><label class="muted">Work station <select id="stationChoice"><option>Vesper</option><option>Cinder</option><option>Orison</option><option>Mirren</option><option>Lyra</option></select></label><button class="cta full" id="delegateMission">Approve demo mission</button></article>
-<article class="card station-card" id="stationCard" hidden><div class="row"><div><div class="eyebrow">Work station</div><h3 id="stationName"></h3></div><button class="mini" id="closeStation">Close</button></div><b id="stationTool"></b><p class="muted" id="stationWork"></p><button class="mini" id="stationTasks">View task board</button></article>
+<article class="card station-card" id="stationCard" hidden><div class="row"><div><div class="eyebrow">Work station</div><h3 id="stationName"></h3></div><button class="mini" id="closeStation">Close</button></div><b id="stationTool"></b><p class="muted" id="stationWork"></p><div class="dual"><button class="mini" id="stationTasks">View task board</button><button class="mini" id="vesperPose" hidden>Stand up</button></div></article>
 <div class="roster-label"><span class="eyebrow">Familiar roster</span><small>Tap to view forms</small></div><div class="roster" id="roster"></div>
 <article class="card"><div class="row"><span class="eyebrow">Active task</span><span class="pill" data-task-status>In progress</span></div><h2 data-mission-title>Polish the project README</h2><p class="muted">Cinder is preparing one reviewable patch.</p><div class="steps"><span>✓ Brief</span><span>›</span><span>✓ Assigned</span><span>›</span><span class="hot">Delivery review</span></div></article>
 <button class="cta full" data-tab="deliveries">Open sample delivery</button><p class="note" id="floorNotice" aria-live="polite">Try each 2D form. Handoffs use sample data.</p>
@@ -105,6 +112,7 @@ Check: README heading renders.</pre><div class="dual"><button class="cta" id="ap
 </nav></main>
 <dialog id="detail"><form method="dialog"><div class="eyebrow">Familiar desk</div><h2 id="detailName"></h2><div class="familiar-detail"><div class="turntable"><canvas id="detailTurn" width="144" height="180" aria-hidden="true"></canvas><div class="pose-select"><button type="button" class="mini" id="poseStand" aria-pressed="true">Standing</button><button type="button" class="mini" id="poseSit" aria-pressed="false">Seated</button></div><div class="turn-ui"><button type="button" id="turnBack" aria-label="Rotate left">‹</button><span class="turn-label" id="turnLabel" aria-live="polite">Front</span><button type="button" id="turnNext" aria-label="Rotate right">›</button></div><button type="button" class="mini" id="compareDirections" aria-expanded="false">Show angles side by side</button><div class="angle-grid" id="angleGrid" hidden></div></div><p class="roleline" id="detailRole"></p><div class="forms" aria-label="Visual form"><button type="button" data-form="0">Light</button><button type="button" data-form="1">Moderate</button><button type="button" data-form="2">Full</button></div></div><p class="muted" id="detailText"></p><button class="cta full" id="showForm" type="button">Show this form in the room</button><button class="cta clear full" id="offer" type="button">Preview handoff</button><div id="offerConfirm" class="handoff-copy" hidden><p id="offerCopy"></p><div class="dual"><button class="cta" id="acceptOffer" type="button">Accept demo handoff</button><button class="cta clear" id="declineOffer" type="button">Decline</button></div></div><button class="cta full">Close</button></form></dialog>
 <dialog id="revision"><form method="dialog"><label for="feedback">What should Cinder change?</label><textarea id="feedback" maxlength="240" required></textarea><div class="dual"><button class="cta" value="send">Send demo note</button><button class="cta clear" value="cancel" formnovalidate>Cancel</button></div></form></dialog>
+<script src="guild-room-3d.bundle.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 function show(tab){['receiving','floor','tasks','deliveries'].forEach(k=>{$(k+'Panel').hidden=k!==tab});document.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)))}
@@ -408,32 +416,47 @@ function guildTurnaroundFrame(name, form, direction) {
   return {row:row*3+Math.min(2,Math.max(0,form|0)), col:d>4?8-d:d, flip:d>4};
 }
 
-function drawGumihoTails(ctx, form, action, seconds, reduced=false) {
-  const high=form!==0;
-  const base=high?'#ece1de':'#a74450',inner=high?'#b6a5b7':'#722e43',tip=high?'#f9eee5':'#ffdec6';
-  const y=113, swing=reduced?0:Math.sin(seconds*(action==='walk'?4.8:2.2));
-  // Visually distinct, countable tips: exactly nine individually anchored tails.
-  for(let i=0;i<9;i++){
-    const a=(i-4)*.345, xx=Math.sin(a)*(i%2?67:65), yy=i===4?-8:y-Math.cos(a)*(i%2?94:92);
-    const sw=swing*(i-4)*1.1;
-    ctx.beginPath();ctx.moveTo(0,y);
-    if(i===4){
-      ctx.bezierCurveTo(-10,y-14,-13,yy+20,2,yy);
-      ctx.bezierCurveTo(11,yy+15,12,y-23,1,y-4);
-    }else{
-      const sign=Math.sign(xx);
-      ctx.bezierCurveTo(xx*.36,y+12,xx*.90+sw+sign*6,yy+21,xx+sw,yy);
-      ctx.bezierCurveTo(xx*.58+sw-sign*5,yy+1,xx*.20,y-15,-2,y-4);
-    }
-    ctx.closePath();ctx.fillStyle=base;ctx.fill();ctx.lineWidth=1.1;ctx.strokeStyle=inner;ctx.stroke();
-    ctx.beginPath();ctx.moveTo(xx+sw,yy);
-    if(i===4){ctx.quadraticCurveTo(8,yy+13,6,yy+20);ctx.quadraticCurveTo(-6,yy+17,xx+sw,yy);}
-    else {ctx.quadraticCurveTo(xx*.93+sw,yy+17,xx*.79+sw,yy+21);ctx.quadraticCurveTo(xx*.59+sw,yy+10,xx+sw,yy);}
-    ctx.fillStyle=tip;ctx.fill();
+function guildTailTarget(action,seated=false) {
+  return seated || action==='work'||action==='walk'||action==='away' ? 0 : 1;
+}
+
+function advanceGuildTails(value,target,delta,reduced=false) {
+  if(reduced)return target;
+  const gain=1-Math.exp(-Math.max(0,Math.min(delta,.15))*(target>value?3.4:5.0));
+  const next=value+(target-value)*gain;
+  return Math.abs(next-target)<.004?target:next;
+}
+
+function drawGumihoTails(ctx,form,action,seconds,reduced=false,spread=0) {
+  const white=form!==0;
+  const y=119, p=Math.max(0,Math.min(1,spread));
+  const flow=reduced?0:Math.sin(seconds*2);
+  const stem=white?'#877987':'#692f3b',bright=white?'#f6eeea':'#e18779';
+  // The nine-tail silhouette gathers into one fox tail as she sits or walks.
+  const layers=p<.055?[4]:[0,8,1,7,2,6,3,5,4];
+  for(const i of layers){
+    const index=i-4;
+    if(index && p<.16+Math.abs(index)*.038)continue;
+    const length=55+Math.sin(i*1.64)*7;
+    const sweep=.70*(1-p)+index*.17*p;
+    const phaseWiggle=reduced?0:Math.sin(seconds*2.45-i*.48)*(.15+1.65*p);
+    const x=17+Math.sin(sweep)*length+flow*1.25+phaseWiggle;
+    const yp=y-Math.cos(sweep)*length-(index===0?3:0);
+    const main=ctx.createLinearGradient(0,y,x,yp);
+    main.addColorStop(0,stem);main.addColorStop(.53,white?'#d6c5cc':'#b95c61');
+    main.addColorStop(.85,bright);main.addColorStop(1,white?'#fff6e8':'#fbd8b6');
+    const width=index===0?8:6.7, root=-4+index*.30*p;
+    ctx.save();
+    ctx.globalAlpha*=index===0?1:Math.min(1,(p-.13-Math.abs(index)*.036)*2.25);
+    ctx.beginPath();ctx.moveTo(root,y);
+    ctx.bezierCurveTo(x*.31,y+12,x+width+4,yp+length*.46,x,yp);
+    ctx.bezierCurveTo(x-width*.68,yp+length*.21,x*.22,y-length*.21,root-2,y-5);
+    ctx.closePath();ctx.fillStyle=main;ctx.fill();ctx.strokeStyle=stem;ctx.lineWidth=.72;ctx.stroke();
+    ctx.restore();
   }
 }
 
-function paintGuildTurnaround(ctx,atlas,name,form,direction,action,seconds,reduced=false,seatedAtlas=null,preferSeat=false) {
+function paintGuildTurnaround(ctx,atlas,name,form,direction,action,seconds,reduced=false,seatedAtlas=null,preferSeat=false,tailSpread=0) {
   if(!atlas?.complete || atlas.naturalWidth!==480 || atlas.naturalHeight!==2592)return false;
   const frame=guildTurnaroundFrame(name,form,direction);
   const seat=(preferSeat||action==='work')&&seatedAtlas?.complete&&seatedAtlas.naturalWidth===480&&seatedAtlas.naturalHeight===2592;
@@ -450,7 +473,7 @@ function paintGuildTurnaround(ctx,atlas,name,form,direction,action,seconds,reduc
   ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
   ctx.save();ctx.scale(ctx.canvas.width/144,ctx.canvas.height/180);
   ctx.translate(72,y+pose+bounce);ctx.scale(frame.flip?-1:1,1);
-  if(name==='Vesper')drawGumihoTails(ctx,form,action,seconds,reduced);
+  if(name==='Vesper')drawGumihoTails(ctx,form,action,seconds,reduced,tailSpread);
   if(action==='away')ctx.globalAlpha=.5;
   const dx=-w/2;
   if(moving){
@@ -546,6 +569,9 @@ roomSeated.onload=()=>{if($('detail').open)renderDetailTurn();};
 roomAtlas.onload=()=>{renderRosterTurns();renderLobby();if($('detail').open)renderDetailTurn();};
 
 const roomForms=new Map();
+let vesperSitting=true,vesperTailSpread=0,workerTailSpread=0,tailLast=null,room3d=null,room3dTried=false;
+$('vesperPose').onclick=()=>{vesperSitting=!vesperSitting;$('vesperPose').textContent=vesperSitting?'Stand up':'Sit down';};
+
 let stagedMission=null;
 function visibleVesperForm(){return vesperForm('demo:vesper',$('modelTier').value==='higher'?['demo:vesper']:[],roomForms.get('Vesper'));}
 function renderLobby(){paintGuildTurnaround($('lobbyVesper').getContext('2d'),roomAtlas,'Vesper',visibleVesperForm(),0,'idle',0,true);}
@@ -579,6 +605,7 @@ function showStation(name){
   const station=GUILD_STATIONS[name];if(!station)return;
   $('stationName').textContent=name+' · '+station.title;
   $('stationTool').textContent=station.tool;$('stationWork').textContent=station.work;$('stationCard').hidden=false;
+  $('vesperPose').hidden=name!=='Vesper';$('vesperPose').textContent=vesperSitting?'Stand up':'Sit down';
 }
 $('ledgerSpot').onclick=()=>showStation('Vesper');
 $('benchSpot').onclick=()=>showStation(motionFocus);
@@ -597,14 +624,23 @@ function renderGuildPreview(now) {
   cinderCanvas.style.left=x+'%';
   cinderCanvas.style.top=y+'%';
   const movingDirection=walking?(elapsed<1.45?2:3):1;
-  if(!paintGuildTurnaround(cinderCtx,roomAtlas,motionFocus,motionFocus==='Vesper'?visibleVesperForm():roomForms.get(motionFocus)??1,movingDirection,mode,elapsed,reduced,roomSeated))
+  const delta=tailLast===null ? 0 : Math.max(0,(now-tailLast)/1000);
+  tailLast=now;
+  vesperTailSpread=advanceGuildTails(vesperTailSpread,vesperSitting?0:1,delta,reduced);
+  workerTailSpread=advanceGuildTails(workerTailSpread,guildTailTarget(mode,mode==='work'),delta,reduced);
+  if(!paintGuildTurnaround(cinderCtx,roomAtlas,motionFocus,motionFocus==='Vesper'?visibleVesperForm():roomForms.get(motionFocus)??1,movingDirection,mode,elapsed,reduced,roomSeated,mode==='work',workerTailSpread))
     paintGuildActor(cinderCtx,motionFocus,mode,elapsed,1,reduced);
-  const vMode=motionDispatched&&elapsed>1?'focus':'idle';
-  if(!paintGuildTurnaround(vesperCtx,roomAtlas,'Vesper',visibleVesperForm(),0,vMode,elapsed+.25,reduced,roomSeated))
+  const vMode=vesperSitting?'work':motionDispatched&&elapsed>1?'focus':'idle';
+  if(!paintGuildTurnaround(vesperCtx,roomAtlas,'Vesper',visibleVesperForm(),0,vMode,elapsed+.25,reduced,roomSeated,vesperSitting,vesperTailSpread))
     paintGuildActor(vesperCtx,'Vesper',vMode,elapsed+.25,1,reduced);
   const label=!motionDispatched?'Awaiting mission approval':motionApproved?'Delivery approved':walking?motionFocus+' is walking to the desk':motionRevision?'Waiting on revision':motionFocus==='Argus'?'Argus is on camera lookout (demo)':motionFocus+' is working at the desk';
   if($('motionLabel').textContent!==label)$('motionLabel').textContent=label;
-  if(motionFocus==='Vesper')$('floorVesper').style.visibility='hidden';else $('floorVesper').style.visibility='visible';
+  if(!room3dTried&&$('floorPanel').getBoundingClientRect().width&&globalThis.GuildRoom3D){
+    room3dTried=true;
+    room3d=globalThis.GuildRoom3D.createGuildRoom(document.querySelector('.floor'),$('floorVesper'),$('floorCinder'));
+  }
+  if(room3d)room3d.render({elapsed,walking,mode,focus:motionFocus,reduced,vesperSitting});
+  else if(motionFocus==='Vesper')$('floorVesper').style.visibility='hidden';else $('floorVesper').style.visibility='visible';
   const prop=motionFocus==='Cinder'?'screen':motionFocus==='Argus'?'camera':'paper';
   document.querySelectorAll('[data-bench-prop]').forEach(e=>{e.hidden=e.dataset.benchProp!==prop;e.style.display=e.hidden?'none':'';});
   const working=mode==='work'&&!reduced;
@@ -624,7 +660,7 @@ requestAnimationFrame(motionTick);
 let selected=0, chosenForm=0, chosenDirection=0, seatedView=false;
 function renderDetailTurn(){
   const ctx=$('detailTurn').getContext('2d'), name=cast[selected][0];
-  if(!paintGuildTurnaround(ctx,roomAtlas,name,chosenForm,chosenDirection,seatedView?'work':'idle',0,true,roomSeated))
+  if(!paintGuildTurnaround(ctx,roomAtlas,name,chosenForm,chosenDirection,seatedView?'work':'idle',0,true,roomSeated,seatedView,seatedView?0:1))
     paintGuildActor(ctx,name,'idle',0,1,true);
   $('turnLabel').textContent=TURN_LABELS[chosenDirection];
   if(!$('angleGrid').hidden)paintAngleGrid();
@@ -639,7 +675,7 @@ function paintAngleGrid(){
   TURN_LABELS.forEach((label,dir)=>{
     const figure=document.createElement('figure'),canvas=document.createElement('canvas');
     canvas.width=96;canvas.height=120;canvas.setAttribute('aria-hidden','true');
-    paintGuildTurnaround(canvas.getContext('2d'),roomAtlas,cast[selected][0],chosenForm,dir,seatedView?'work':'idle',0,true,roomSeated);
+    paintGuildTurnaround(canvas.getContext('2d'),roomAtlas,cast[selected][0],chosenForm,dir,seatedView?'work':'idle',0,true,roomSeated,seatedView,seatedView?0:1);
     const title=document.createElement('figcaption');title.textContent=label;
     figure.append(canvas,title);grid.append(figure);
   });
