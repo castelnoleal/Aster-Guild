@@ -60,11 +60,14 @@ export function guildFloorActions(hive: HiveManager, root: string, paused: () =>
       return { text: readFileSync(path, 'utf8') };
     },
     review(id, delivery, status, feedback) {
-      const snap = snapshots('aster-guild-' + id).find(d => d.id === delivery);
+      const deliveries = snapshots('aster-guild-' + id);
+      const snap = deliveries.find(d => d.id === delivery);
       if (!snap) return { error: 'Delivery not found.' };
       // Replaying the same decision never sends a second revision notice.
       if (snap.status === status && (status === 'approved' || snap.feedback === feedback)) return { ok: true };
-      if (snap.status === 'approved') return { error: 'This snapshot is already approved.' };
+      if (deliveries[0]?.id !== delivery) return { error: 'A newer snapshot is available. Refresh before reviewing.' };
+      if (deliveries.some(d => d.status === 'approved')) return { error: 'This mission already has an approved snapshot.' };
+      if (snap.status === 'changes') return { error: 'Wait for a replacement snapshot before reviewing again.' };
       const updated = hive.setDeliveryStatus(delivery, status, feedback || undefined);
       if (!updated) return { error: 'Could not save review.' };
       hive.send({

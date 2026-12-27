@@ -80,10 +80,14 @@ test('real hive route creates an immutable delivery and applies mobile review', 
   assert.match(api.delivery('d'.repeat(32), delivery, 'readme.diff').error, /limited/);
   assert.deepEqual(api.review(id, delivery, 'changes', 'Shorten the title'), {ok: true});
   assert.ok(hive.inbox('cinder').some(m => m.body.includes('Shorten the title')));
+  assert.match(api.review(id, delivery, 'approved', '').error, /replacement snapshot/);
   const updated = deliver('v2.json', '+ short title');
   assert.equal(api.delivery(id, updated, 'readme.diff').text, '+ short title');
+  assert.match(api.review(id, delivery, 'approved', '').error, /newer snapshot/);
   assert.deepEqual(api.review(id, updated, 'approved', ''), {ok: true});
   assert.equal(api.snapshot().tasks[0].status, 'done');
+  const late = deliver('v3.json', '+ late patch');
+  assert.match(api.review(id, late, 'approved', '').error, /already has an approved/);
   home = project;
   assert.throws(() => api.snapshot(), /floor changed/);
 });

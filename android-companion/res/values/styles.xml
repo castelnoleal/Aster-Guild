@@ -1,0 +1,9 @@
+<resources>
+    <style name="GuildTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#FF9B9B</item>
+        <item name="android:windowBackground">#181216</item>
+        <item name="android:navigationBarColor">#181216</item>
+        <item name="android:statusBarColor">#181216</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

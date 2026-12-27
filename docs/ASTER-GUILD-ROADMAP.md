@@ -26,3 +26,7 @@ Aster Guild is a separate desktop workspace with a phone-friendly companion conc
 
 - Verify a signed desktop installer on real devices, upgrades, reset/migration, and correctly configured release URLs.
 - Establish a separate Android build and signing flow only after the paired workflow meets the criteria above. No installer or store build is implied by this roadmap.
+
+### Android preview implementation
+
+The [native companion guide](ASTER-GUILD-ANDROID.md) covers the isolated APK build and private desktop pairing, explicit dispatch to Cinder, status and patch review. The APK does not add local CLI execution. A paired acceptance test with the owner's Android phone and desktop is still required before expanding parity or distribution.
