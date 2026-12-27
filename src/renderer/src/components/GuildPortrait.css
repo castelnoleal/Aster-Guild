@@ -3,7 +3,8 @@
   background-size: 600% 600%;
   background-repeat: no-repeat;
   background-position: var(--guild-x) var(--guild-y);
-  image-rendering: pixelated;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px #fff2eb40;
 }
 .guild-familiar-portrait[data-moving="true"] {
   animation: guild-familiar-blink 5.2s step-end infinite;

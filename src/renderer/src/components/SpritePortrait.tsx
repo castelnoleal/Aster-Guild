@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { paintCastPortrait, type OfficeCharacterName } from '@/scene/office/cast';
-import guildAtlas from '@/assets/guild/familiars.png';
+import guildAtlas from '@/assets/guild/familiars-anime.webp';
 import { GUILD_FAMILIARS, guildFamiliarFor, guildPortraitState } from '../../../shared/guildFamiliar';
 import './GuildPortrait.css';
 import { PORTRAIT_W, PORTRAIT_H } from '@/scene/office/portraitArt';

@@ -6,8 +6,8 @@ Download the HTML or open it from a local checkout. You can switch tabs, tap Ves
 
 The branch also retains the experimental, opt-in desktop bridge. It is not required by this visual preview and is disabled unless explicitly enabled. A live standalone mobile client is separate from this demo. All Guild development belongs in this repository.
 
-## Pixel Familiar roster
+## Anime Familiar roster
 
-The six original pixel portraits follow the release roster (Vesper, Cinder, Orison, Mirren, Lyra, Argus), checked against Aster release source at `6c5b3b7f`. Light, Moderate, and Full each have an open and blink frame. The generator is `tools/draw-guild-familiars.py`; the runtime atlas is `src/renderer/src/assets/guild/familiars.png`. The browser demo embeds the same atlas so it stays self-contained.
+Guild now displays the existing 2D anime artwork from the Aster release reference at `6c5b3b7f`. Vesper, Cinder, Orison, Mirren, Lyra, and Argus each keep their Light, Moderate, and Full portraits, with open and blink poses. The display atlas is packaged locally; the mobile preview embeds it and does not load Aster or fetch artwork over the network. The earlier pixel collection remains an alternate, not the default.
 
-Guild's Electron cards, details, and terminal headings display the portraits for matching agent names. The actual manager uses Vesper art; named custom agents keep the existing cast. Visual form follows live idle, work, or thinking state; offline avatars stop moving, and reduced-motion settings disable the blink. Portraits do not change CLI settings, provider tools, permissions, or task routing. The mobile HTML lets you try all forms and a consent-gated demonstration of a text handoff. Argus is camera-only in the Aster reference and gets no text handoff in the demo. No camera permission or real session is used. The inherited 3D models remain unchanged.
+Build the anime atlas with `tools/pack-guild-anime.py` using that source artwork. Aster’s repository was read only. The 2D swap does not change CLI settings, task routing, permissions, or the inherited desktop 3D models. The standalone browser preview has sample data only, and Argus still does not offer text handoffs.
