@@ -26,6 +26,9 @@ for y, name in enumerate(names):
 atlas.save(asset, 'WEBP', quality=86, method=6)
 demo = root / 'preview/mobile/index.html'
 src = demo.read_text()
+if "setProperty('--atlas'," not in src:
+    # Newer Guild demos use the full-body atlas, not these portrait tiles.
+    sys.exit(0)
 uri = 'data:image/webp;base64,' + base64.b64encode(asset.read_bytes()).decode()
 out, changed = re.subn(r'data:image/(?:png|webp);base64,[A-Za-z0-9+/=]+', uri, src, count=1)
 if changed != 1:

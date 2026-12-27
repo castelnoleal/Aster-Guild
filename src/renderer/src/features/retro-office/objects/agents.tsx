@@ -20,8 +20,9 @@ import { AgentModelProps } from "@/features/retro-office/objects/types";
 import { guildFamiliarFor } from "@shared/guildFamiliar";
 import { guildAction, guildActorForm, paintGuildActor } from "@shared/guildMotion.mjs";
 
+import { directionForGuildAngle, paintGuildTurnaround } from "@shared/guildTurnaround.mjs";
 import { guildFormOverride } from "./guildFormOverride";
-import guildActorAtlasUrl from "@/assets/guild/familiars-anime.webp";
+import guildActorAtlasUrl from "@/assets/guild/familiar-turnaround.webp";
 
 let guildActorAtlas: HTMLImageElement | undefined;
 function actorAtlas(): HTMLImageElement {
@@ -150,7 +151,7 @@ export const AgentModel = memo(function AgentModel({
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.generateMipmaps = false;
     texture.minFilter = THREE.LinearFilter;
-    return { ctx, texture, atlas: actorAtlas(), lastFrame: -1, facing: 1 };
+    return { ctx, texture, atlas: actorAtlas(), lastFrame: -1 };
   }, [familiar]);
   const reduceMotion = useRef(false);
   useEffect(() => {
@@ -286,13 +287,13 @@ export const AgentModel = memo(function AgentModel({
         familiarRig.lastFrame = tick;
         const liveStatus = useStore.getState().agents.find(a => a.id === agentId)?.status;
         const action = guildAction(agent.state, agent.status, liveStatus);
-        if (action === "walk") {
-          const right = camera.matrixWorld.elements;
-          const screenTravel = (wx - groupRef.current.position.x) * right[0] + (wz - groupRef.current.position.z) * right[2];
-          if (Math.abs(screenTravel) > 0.002) familiarRig.facing = Math.sign(screenTravel);
+        const form = guildFormOverride(agentId) ?? guildActorForm(agent.status, liveStatus);
+        const cameraBearing = Math.atan2(camera.position.x - wx, camera.position.z - wz);
+        const direction = directionForGuildAngle(agent.facing - cameraBearing);
+        const time = clock.elapsedTime + (agent.phaseOffset ?? 0);
+        if (!paintGuildTurnaround(familiarRig.ctx, familiarRig.atlas, familiar, form, direction, action, time, reduceMotion.current)) {
+          paintGuildActor(familiarRig.ctx, familiar, action, time, 1, reduceMotion.current);
         }
-        paintGuildActor(familiarRig.ctx, familiar, action, clock.elapsedTime + (agent.phaseOffset ?? 0),
-          familiarRig.facing, reduceMotion.current, familiarRig.atlas, guildFormOverride(agentId) ?? guildActorForm(agent.status, liveStatus));
         familiarRig.texture.needsUpdate = true;
       }
     }

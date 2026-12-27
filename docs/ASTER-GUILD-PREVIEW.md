@@ -23,3 +23,13 @@ In the offline phone preview, **Replay task** shows a simulated arrival and work
 Room actors now composite the real local anime portrait poses into their moving figures. Each Familiar has a separate silhouette and outfit extension: Vesper's floral kimono, Cinder's forge apron, Orison's gold and blue robes, Mirren's patterned robes, Lyra's phoenix dress, and Argus's armor. All six use their actual human artwork in Full form. No detached portrait badges are used in the room.
 
 In the desktop floor, right-click a Familiar and select **Familiar form** to choose Automatic, Light, Moderate, or Full (human). This cosmetic control lasts for the desktop session and does not alter the task, model, or provider. Automatic reflects the active agent's visual work state. In the standalone sample room, tap a Familiar, choose the form, then tap **Show this form in the room**. This remains a simulation; no real task or camera is started.
+
+### Full-body directional game sprites
+
+The floor now uses coherent full-body anime illustrations rather than compositing a face onto a different body. For each of the six Familiars, all three forms have an authored front, right-facing three-quarter, right profile, rear three-quarter and back view. Opposite profiles and diagonals are reflected from the corresponding painted view, covering eight rendered directions. Each row preserves the form's face, costume, and full silhouette. The original portraits remain available in desktop cards; the mobile roster and room use the new full-body sprites.
+
+Turnaround frames are aligned to a shared foot pivot. The 3D floor chooses facing from its existing movement heading relative to the camera. Walking alternates lower-body stride poses; desk states lean and animate the work prop; waits and completions show their own cues. This does not change routing, models, or actual work. It is a directional 2D sprite rig, not a fully skeletal 3D character. Reduced-motion mode still picks the correct illustration without decorative stride or work loops.
+
+In the offline demo, tap a Familiar and a form. Rotate the figure with the arrows, or tap **Show angles side by side** to compare all eight. **Show this form in the room** applies it to the sample actor. **Replay task** reproduces the walk to the desk. No real agent or camera is used.
+
+To rebuild the art package, pass the six source PNG sheets to `tools/pack-guild-turnarounds.py`, then run `node tools/embed-guild-motion.mjs`. This embeds the compressed atlas so the preview needs no network connection.
