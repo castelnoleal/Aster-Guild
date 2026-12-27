@@ -1,6 +1,6 @@
 import { Billboard, Html, Text } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { memo, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { createDefaultAgentAvatarProfile } from "@/lib/avatars/profile";
 import { AvatarHair, darker, useFaceTexture } from "@/features/office/avatar/figureParts";
@@ -16,6 +16,9 @@ import type {
   RenderAgent,
 } from "@/features/retro-office/core/types";
 import { AgentModelProps } from "@/features/retro-office/objects/types";
+
+import { guildFamiliarFor } from "@shared/guildFamiliar";
+import { guildAction, paintGuildActor } from "@shared/guildMotion.mjs";
 
 const MAX_NAMEPLATE_TEXT_LENGTH = 10;
 // Three short lines at most: the bubble is a glance, the full reply is one click away.
@@ -122,6 +125,34 @@ export const AgentModel = memo(function AgentModel({
   boss = false,
 }: AgentModelProps) {
   const groupRef = useRef<THREE.Group>(null);
+  const familiar = guildFamiliarFor(name, boss);
+  const familiarRig = useMemo(() => {
+    if (!familiar) return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 144;
+    canvas.height = 180;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    paintGuildActor(ctx, familiar, "idle", 0);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.generateMipmaps = false;
+    texture.minFilter = THREE.LinearFilter;
+    return { ctx, texture, lastFrame: -1, facing: 1 };
+  }, [familiar]);
+  const reduceMotion = useRef(false);
+  useEffect(() => {
+    if (!familiarRig) return;
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const change = () => { reduceMotion.current = media.matches; };
+    change();
+    media.addEventListener("change", change);
+    return () => {
+      media.removeEventListener("change", change);
+      familiarRig.texture.dispose();
+    };
+  }, [familiarRig]);
+
   const leftArmRef = useRef<THREE.Group>(null);
   const rightArmRef = useRef<THREE.Group>(null);
   const leftLegRef = useRef<THREE.Group>(null);
@@ -164,7 +195,7 @@ export const AgentModel = memo(function AgentModel({
     [agentId, appearance, character],
   );
 
-  useFrame(() => {
+  useFrame(({ clock, camera }) => {
     const agent =
       agentLookupRef?.current?.get(agentId) ??
       agentsRef.current?.find((candidate) => candidate.id === agentId);
@@ -234,7 +265,25 @@ export const AgentModel = memo(function AgentModel({
       agent.state === "standing" || isWorkout || agent.pingPongUntil
         ? Math.sin(frameValue * 0.03) * 0.01
         : 0;
-    groupRef.current.position.y = bounce + breathe;
+    groupRef.current.position.y = familiarRig ? 0 : bounce + breathe;
+    if (familiar && familiarRig) {
+      // Keep the original position, route, interaction and task ownership.
+      // Only the drawn actor changes; sampling at 20 fps limits texture uploads.
+      const tick = Math.floor(clock.elapsedTime * 20);
+      if (familiarRig.lastFrame !== tick) {
+        familiarRig.lastFrame = tick;
+        const liveStatus = useStore.getState().agents.find(a => a.id === agentId)?.status;
+        const action = guildAction(agent.state, agent.status, liveStatus);
+        if (action === "walk") {
+          const right = camera.matrixWorld.elements;
+          const screenTravel = (wx - groupRef.current.position.x) * right[0] + (wz - groupRef.current.position.z) * right[2];
+          if (Math.abs(screenTravel) > 0.002) familiarRig.facing = Math.sign(screenTravel);
+        }
+        paintGuildActor(familiarRig.ctx, familiar, action, clock.elapsedTime + (agent.phaseOffset ?? 0),
+          familiarRig.facing, reduceMotion.current);
+        familiarRig.texture.needsUpdate = true;
+      }
+    }
 
     if (leftArmRef.current) {
       leftArmRef.current.rotation.x = 0;
@@ -728,6 +777,15 @@ export const AgentModel = memo(function AgentModel({
         <circleGeometry args={[0.12, 12]} />
         <meshBasicMaterial color="#000" transparent opacity={0.2} />
       </mesh>
+      {familiarRig ? (
+        <Billboard position={[0, 0.44, 0]}>
+          <mesh>
+            <planeGeometry args={[0.77, 0.96]} />
+            <meshBasicMaterial map={familiarRig.texture} transparent alphaTest={0.15} toneMapped={false} />
+          </mesh>
+        </Billboard>
+      ) : (
+      <>
       <group ref={rightLegRef} position={[-0.045, 0.1, 0]}>
         {bottomStyle === "shorts" ? (
           <>
@@ -1065,6 +1123,8 @@ export const AgentModel = memo(function AgentModel({
         <boxGeometry args={[0.014, 0.014, 0.01]} />
         <meshBasicMaterial color="#9c4a4a" />
       </mesh>
+      </>
+      )}
       <mesh
         ref={pulseRingRef}
         position={[0, 0.005, 0]}
