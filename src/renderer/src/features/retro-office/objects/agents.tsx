@@ -22,8 +22,16 @@ import { guildAction, guildActorForm, paintGuildActor } from "@shared/guildMotio
 
 import { directionForGuildAngle, paintGuildTurnaround } from "@shared/guildTurnaround.mjs";
 import { guildFormOverride } from "./guildFormOverride";
-import guildActorAtlasUrl from "@/assets/guild/familiar-turnaround.webp";
+import guildSeatedAtlasUrl from "@/assets/guild/familiar-seated.webp";
+import { vesperForm, vesperModelKey } from "@shared/guildMission.mjs";
+import { vesperHigherModels } from "./vesperModelTier";
+import guildActorAtlasUrl from "@/assets/guild/familiar-gumiho-turnaround.webp";
 
+let guildSeatedAtlas: HTMLImageElement | undefined;
+function seatedAtlas(): HTMLImageElement {
+  if (!guildSeatedAtlas) {guildSeatedAtlas=new Image();guildSeatedAtlas.src=guildSeatedAtlasUrl;}
+  return guildSeatedAtlas;
+}
 let guildActorAtlas: HTMLImageElement | undefined;
 function actorAtlas(): HTMLImageElement {
   if (!guildActorAtlas) {
@@ -151,7 +159,7 @@ export const AgentModel = memo(function AgentModel({
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.generateMipmaps = false;
     texture.minFilter = THREE.LinearFilter;
-    return { ctx, texture, atlas: actorAtlas(), lastFrame: -1 };
+    return { ctx, texture, atlas: actorAtlas(), seated: seatedAtlas(), lastFrame: -1 };
   }, [familiar]);
   const reduceMotion = useRef(false);
   useEffect(() => {
@@ -285,13 +293,17 @@ export const AgentModel = memo(function AgentModel({
       const tick = Math.floor(clock.elapsedTime * 20);
       if (familiarRig.lastFrame !== tick) {
         familiarRig.lastFrame = tick;
-        const liveStatus = useStore.getState().agents.find(a => a.id === agentId)?.status;
+        const liveAgent = useStore.getState().agents.find(a => a.id === agentId);
+        const liveStatus = liveAgent?.status;
         const action = guildAction(agent.state, agent.status, liveStatus);
-        const form = guildFormOverride(agentId) ?? guildActorForm(agent.status, liveStatus);
+        const override = guildFormOverride(agentId);
+        const form = familiar === "Vesper" ?
+          vesperForm(vesperModelKey(liveAgent?.provider,liveAgent?.model),vesperHigherModels(),override) :
+          override ?? guildActorForm(agent.status, liveStatus);
         const cameraBearing = Math.atan2(camera.position.x - wx, camera.position.z - wz);
         const direction = directionForGuildAngle(agent.facing - cameraBearing);
         const time = clock.elapsedTime + (agent.phaseOffset ?? 0);
-        if (!paintGuildTurnaround(familiarRig.ctx, familiarRig.atlas, familiar, form, direction, action, time, reduceMotion.current)) {
+        if (!paintGuildTurnaround(familiarRig.ctx, familiarRig.atlas, familiar, form, direction, action, time, reduceMotion.current, familiarRig.seated, agent.state === "sitting")) {
           paintGuildActor(familiarRig.ctx, familiar, action, time, 1, reduceMotion.current);
         }
         familiarRig.texture.needsUpdate = true;

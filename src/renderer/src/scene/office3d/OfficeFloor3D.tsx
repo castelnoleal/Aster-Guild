@@ -1,3 +1,4 @@
+import { GuildReceivingDesk } from './GuildReceivingDesk';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Play, SkipBack, SkipForward, Square } from 'lucide-react';
@@ -487,6 +488,7 @@ export function OfficeFloor3D() {
           onPick={(i) => { setNotice(null); goToLevel(i); }}
         />
       </div>
+      <GuildReceivingDesk />
       <MiniRadioPlayer />
       {jukebox.panel}
       {editing && <EditAgentModal agent={editing} onClose={() => setEditingId(null)} />}

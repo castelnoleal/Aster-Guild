@@ -1,0 +1,11 @@
+.guild-receiving-entry{position:absolute;top:56px;left:14px;z-index:34;display:flex;align-items:center;gap:8px;color:#ffdfc9;font-size:12px}
+.guild-receiving-entry button,.guild-receiving-card button{background:#352436;color:#ffece2;border:1px solid #715063;border-radius:7px;padding:7px 10px;cursor:pointer}
+.guild-receiving-backdrop{position:absolute;inset:0;display:grid;place-items:center;z-index:60;background:#100913b8;padding:18px}
+.guild-receiving-card{max-height:90%;width:min(100%,520px);overflow:auto;background:#261b28;border:1px solid #8f5c71;border-radius:14px;color:#fff0e6;font-size:14px;padding:20px;box-shadow:0 18px 42px #0c060dc4}
+.guild-receiving-card header{display:flex;align-items:start;justify-content:space-between;gap:12px}
+.guild-receiving-card small{letter-spacing:.14em;color:#f3c296}.guild-receiving-card h2{font:700 23px Georgia,serif;margin:4px 0}
+.guild-receiving-card p{margin:10px 0;line-height:1.45}
+.guild-receiving-card textarea,.guild-receiving-card select{width:100%;display:block;margin:5px 0 9px;background:#19121a;color:#fff1e4;border:1px solid #79596c;border-radius:8px;padding:9px}
+.guild-receiving-card textarea{min-height:88px;resize:vertical}.guild-receiving-card .guild-primary{background:#f0a1ab;color:#25151f;font-weight:700}
+.guild-receiving-card button:disabled{opacity:.53;cursor:default}.guild-receiving-actions{display:flex;gap:8px;justify-content:space-between}
+.guild-model-tier{display:block;margin-top:14px;color:#e1bec6;font-size:11px}.guild-receiving-brief{white-space:pre-wrap;overflow-wrap:anywhere;background:#1c141f;padding:7px;border-radius:7px}

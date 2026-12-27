@@ -33,3 +33,13 @@ Turnaround frames are aligned to a shared foot pivot. The 3D floor chooses facin
 In the offline demo, tap a Familiar and a form. Rotate the figure with the arrows, or tap **Show angles side by side** to compare all eight. **Show this form in the room** applies it to the sample actor. **Replay task** reproduces the walk to the desk. No real agent or camera is used.
 
 To rebuild the art package, pass the six source PNG sheets to `tools/pack-guild-turnarounds.py`, then run `node tools/embed-guild-motion.mjs`. This embeds the compressed atlas so the preview needs no network connection.
+
+### Receiving, Model Tier and Stations
+
+The first view is Vesper's receiving desk. Add a mission, answer what a finished result looks like and what must be left unchanged, then enter the room with the draft. The desk offers a suggested specialist but nothing is delegated until approval. In the desktop app, approval sends to the actual Guild manager inbox; without her desktop session, the draft is retained. Argus is not a text handoff destination.
+
+Vesper is a nine-tailed gumiho. Scarlet is her default; when you explicitly mark her current model ID as higher-tier in the desktop receiving desk, Automatic uses her white fox and scarlet outfit. This does not select, purchase, or upgrade any model. Full (human) is available separately. The offline demo's tier selector only changes appearance. The tail fan always draws nine distinct tails, including for seated sprites.
+
+The six seated character sheets supply the same five authored views (reflected to eight facing directions) as the standing sheets. A seated agent uses the seated illustration; standing and walking retain standing sprites. Actual workstations have role-specific equipment instead of painting a floating prop into the actor. Open a desk in the demo for the tool and its purpose. In the desktop room, a layout's assigned Familiar desks get tabletop equipment without changing saved position or assignment. The demo follows [Together](https://togetherbuildalife.com/) as a simplicity reference: a single small visible room, tap a piece of furniture to understand its purpose, and reveal the work controls as needed. No game assets or code were copied.
+
+Rebuild the standalone phone file with `node tools/embed-guild-motion.mjs /path/to/preview.html`. A repository checkout loads its local atlases directly. The standalone HTML embeds both atlases and runs without network access. No demo task or camera is live.
