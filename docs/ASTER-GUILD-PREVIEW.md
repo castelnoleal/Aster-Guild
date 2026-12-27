@@ -57,3 +57,7 @@ After editing the 3D room source, run `node tools/build-guild-room.mjs`, then `n
 The demo approaches from the clear side of the workstation, stops, turns to face the desk, and settles onto a fixed chair. The gait advances with distance travelled instead of looping while paused. Seated character artwork is fitted using the pelvis-to-sole span: the pelvis is positioned at the cushion and the feet on the floor. The seat does not slide to follow the character. Vesper's seated sprites have a clean transparent cutout, without the previous background or other rows' fragments.
 
 The desktop desk lookup now uses the rotated desk pose and a nearby physical chair cushion when present. The sprite uses its actual movement distance and remains upright while turning toward the chair. Existing job assignment, permissions and provider calls are unchanged.
+
+### The full Guild workroom
+
+The WebGL room has six distinct desks with six fixed chair pivots. Tap a name in the room or a workstation below it, then use **Watch walk and work** to replay that Familiar’s route, turn, and seated contact. Argus uses **Watch lookout demo**, and is still not offered a text mission. A fallback browser can use the same station controls without WebGL. For the implementation and release checkpoints see [the roadmap](ASTER-GUILD-ROADMAP.md).

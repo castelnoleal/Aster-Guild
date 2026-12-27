@@ -39,6 +39,14 @@
 .floor.room-live>.desk.cinder{bottom:7%;right:4%;z-index:4}
 .floor.room-live .station-hotspot{transform:translate(-28%,-52%);z-index:5}
 .floor.room-live .roomcap{bottom:4%;left:3%;font-size:7px}
+
+.guild-six>.desk,.guild-six #ledgerSpot,.guild-six #benchSpot{display:none}
+.room-station-chip{display:none}.guild-six .room-station-chip{display:block;position:absolute;z-index:4;transform:translate(-50%,-43%);border-radius:6px;border:1px solid #b28279;background:#2a1824ef;color:#ffe1cf;font-size:8px;min-height:23px;padding:3px 6px;font-weight:700;white-space:nowrap}
+.guild-six .room-station-chip[data-active=true]{background:#e3a995;color:#321e28;border-color:#ffd6a5}
+.station-roster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:10px 0 13px}
+.station-roster button{padding:7px 4px;min-height:43px;color:#ffe9dd;background:#382533;border:1px solid #7a535f;border-radius:8px;font-size:10px}
+.station-roster strong{display:block;margin-bottom:2px}.station-roster small{display:block;color:#e0bacc;font-size:8px}
+.station-roster button:hover,.room-station-chip:hover{border-color:#ffcca9}
 </style>
 <body><main class="shell">
 <header class="top"><div class="brand"><div class="mark"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="currentColor" d="M4 7l9 5 5-2 5 2 9-5-3 17-11 8L7 24z"/><path fill="#482935" d="m9 17 7 3-3 2zm18 0-7 3 3 2z"/></svg></div><div><div class="eyebrow">Familiar workspace</div><b>Aster Guild</b></div></div><span class="badgelite">Concept preview</span></header>
@@ -92,9 +100,10 @@
 <button class="station-hotspot ledger" id="ledgerSpot" aria-label="Open Vesper’s mission ledger">Ledger</button><button class="station-hotspot bench" id="benchSpot" aria-label="Open active work station">Station</button>
 <div class="roomcap">Tap a desk or its tools · demo</div>
 </div>
+<div class="station-roster" id="stationRoster" aria-label="Workstations"></div>
 <div class="row motion-line"><span class="demo-motion-label" id="motionLabel" aria-live="polite">Cinder is walking to the desk</span><button class="mini" id="replayMotion">Replay task</button></div>
 <article class="card mission-preview" id="missionDraft" hidden><div class="eyebrow">Mission staged · review before delegation</div><h3 id="stagedTitle"></h3><p class="muted" id="stagedAnswer"></p><label class="muted">Work station <select id="stationChoice"><option>Vesper</option><option>Cinder</option><option>Orison</option><option>Mirren</option><option>Lyra</option></select></label><button class="cta full" id="delegateMission">Approve demo mission</button></article>
-<article class="card station-card" id="stationCard" hidden><div class="row"><div><div class="eyebrow">Work station</div><h3 id="stationName"></h3></div><button class="mini" id="closeStation">Close</button></div><b id="stationTool"></b><p class="muted" id="stationWork"></p><div class="dual"><button class="mini" id="stationTasks">View task board</button><button class="mini" id="vesperPose" hidden>Stand up</button></div></article>
+<article class="card station-card" id="stationCard" hidden><div class="row"><div><div class="eyebrow">Work station</div><h3 id="stationName"></h3></div><button class="mini" id="closeStation">Close</button></div><b id="stationTool"></b><p class="muted" id="stationWork"></p><div class="dual"><button class="mini" id="stationTasks">View task board</button><button class="mini" id="watchStation">Watch station</button><button class="mini" id="vesperPose" hidden>Stand up</button></div></article>
 <div class="roster-label"><span class="eyebrow">Familiar roster</span><small>Tap to view forms</small></div><div class="roster" id="roster"></div>
 <article class="card"><div class="row"><span class="eyebrow">Active task</span><span class="pill" data-task-status>In progress</span></div><h2 data-mission-title>Polish the project README</h2><p class="muted">Cinder is preparing one reviewable patch.</p><div class="steps"><span>✓ Brief</span><span>›</span><span>✓ Assigned</span><span>›</span><span class="hot">Delivery review</span></div></article>
 <button class="cta full" data-tab="deliveries">Open sample delivery</button><p class="note" id="floorNotice" aria-live="polite">Try each 2D form. Handoffs use sample data.</p>
@@ -442,7 +451,7 @@ function guildSeatFit(contact, seatHeight, floor=0) {
     centerRight:(.5-contact.hipX)*height*.80};
 }
 
-function createGuildDeskRoute(seat) {
+function createGuildDeskRoute(seat, waypoints=null) {
   // A curved approach goes around the OUTSIDE of the chair, ending beside
   // it. The actor then turns in place and settles into the physical seat.
   const points=[{x:-1.10,z:2.18},{x:.40,z:2.20},{x:seat.x+.84,z:2.18},{x:seat.x+.40,z:seat.z-.10}];
@@ -450,13 +459,32 @@ function createGuildDeskRoute(seat) {
     const n=1-t, p=[n*n*n,3*n*n*t,3*n*t*t,t*t*t];
     return {x:p.reduce((sum,v,i)=>sum+v*points[i].x,0),z:p.reduce((sum,v,i)=>sum+v*points[i].z,0)};
   };
-  const samples=[{...cubic(0),distance:0}];
-  for(let i=1;i<=72;i++){
-    const next=cubic(i/72),prev=samples[i-1];
-    samples.push({...next,distance:prev.distance+Math.hypot(next.x-prev.x,next.z-prev.z)});
-  }
+  const samples=[];
+  const push=p=>{
+    const last=samples.at(-1);
+    const length=last?Math.hypot(p.x-last.x,p.z-last.z):0;
+    if(!last||length>1e-5)samples.push({...p,distance:(last?.distance??0)+length});
+  };
+  if(waypoints?.length>=2){
+    const mix=(a,b,t)=>({x:lerp(a.x,b.x,t),z:lerp(a.z,b.z,t)});
+    push(waypoints[0]);
+    for(let i=1;i<waypoints.length-1;i++){
+      const [a,b,c]=waypoints.slice(i-1,i+2);
+      const before=mix(b,a,Math.min(.30,.17/Math.hypot(b.x-a.x,b.z-a.z)));
+      const after=mix(b,c,Math.min(.30,.17/Math.hypot(b.x-c.x,b.z-c.z)));
+      push(before);
+      for(let j=1;j<=10;j++){
+        const t=j/10;
+        push(mix(mix(before,b,t),mix(b,after,t),t));
+      }
+    }
+    push(waypoints.at(-1));
+  }else for(let i=0;i<=72;i++)push(cubic(i/72));
   const end=samples.at(-1), approach=samples.at(-2);
   const heading=Math.atan2(end.x-approach.x,end.z-approach.z);
+  const walkEnd=waypoints?Math.max(1.8,end.distance/1.52):GUILD_DEMO_WALK_END;
+  const turnEnd=walkEnd+(GUILD_DEMO_TURN_END-GUILD_DEMO_WALK_END);
+  const sitEnd=turnEnd+(GUILD_DEMO_SIT_END-GUILD_DEMO_TURN_END);
   function walkAt(distance) {
     const i=samples.findIndex(a=>a.distance>=distance);
     const hi=Math.max(1,i<0?samples.length-1:i), a=samples[hi-1],b=samples[hi];
@@ -466,9 +494,9 @@ function createGuildDeskRoute(seat) {
   return (time,reduced=false,started=true)=>{
     if(!started)return {stage:'ready',x:end.x,z:end.z,yaw:Math.PI,distance:0,sit:0};
     const t=Math.max(0,time);
-    if(reduced||t>=GUILD_DEMO_SIT_END)return {stage:'work',x:seat.x,z:seat.z,yaw:Math.PI,distance:end.distance,sit:1};
-    if(t<GUILD_DEMO_WALK_END){
-      const u=clamp01(t/GUILD_DEMO_WALK_END);
+    if(reduced||t>=sitEnd)return {stage:'work',x:seat.x,z:seat.z,yaw:Math.PI,distance:end.distance,sit:1};
+    if(t<walkEnd){
+      const u=clamp01(t/walkEnd);
       // Derivative ramps to zero at both ends without crawling the whole route.
       const ramp=.17;
       const progress=u<ramp ? u*u/(2*ramp*(1-ramp)) : u>1-ramp
@@ -476,13 +504,36 @@ function createGuildDeskRoute(seat) {
       const d=end.distance*progress;
       return {stage:'walk',...walkAt(d),distance:d,sit:0};
     }
-    if(t<GUILD_DEMO_TURN_END){
-      const u=ease(clamp01((t-GUILD_DEMO_WALK_END)/(GUILD_DEMO_TURN_END-GUILD_DEMO_WALK_END)));
+    if(t<turnEnd){
+      const u=ease(clamp01((t-walkEnd)/(turnEnd-walkEnd)));
       return {stage:'turn',x:end.x,z:end.z,yaw:heading+wrappedAngle(Math.PI-heading)*u,distance:end.distance,sit:0};
     }
-    const sit=ease(clamp01((t-GUILD_DEMO_TURN_END)/(GUILD_DEMO_SIT_END-GUILD_DEMO_TURN_END)));
+    const sit=ease(clamp01((t-turnEnd)/(sitEnd-turnEnd)));
     return {stage:'sit',x:lerp(end.x,seat.x,sit),z:lerp(end.z,seat.z,sit),yaw:Math.PI,distance:end.distance,sit};
   };
+}
+
+// A single coordinate contract for the actual desks, fixed chair cushions,
+// navigation waypoints, overlays, and deterministic browser acceptance tests.
+const GUILD_PREVIEW_STATIONS=Object.freeze({
+  Vesper:Object.freeze({x:-2.65,z:-1.98,kind:'ledger'}),
+  Cinder:Object.freeze({x:-2.65,z:.84,kind:'code'}),
+  Orison:Object.freeze({x:0,z:-1.98,kind:'study'}),
+  Mirren:Object.freeze({x:2.65,z:-1.98,kind:'stage'}),
+  Lyra:Object.freeze({x:0,z:.84,kind:'scribe'}),
+  Argus:Object.freeze({x:2.65,z:.84,kind:'camera'})
+});
+function guildPreviewSeat(name){
+  const desk=GUILD_PREVIEW_STATIONS[name];
+  if(!desk)return null;
+  return {x:desk.x+.10,z:desk.z+.94};
+}
+function createGuildStationRoute(name) {
+  const seat=guildPreviewSeat(name);
+  if(!seat)return null;
+  const aisle=seat.x+1.22, floorZ=3.34;
+  const path=[{x:.10,z:floorZ},{x:aisle,z:floorZ},{x:aisle,z:seat.z-.09},{x:seat.x+.42,z:seat.z-.09}];
+  return createGuildDeskRoute(seat,path);
 }
 
 /* GUILD_SEAT_END */
@@ -691,7 +742,13 @@ roomSeated.onload=()=>{if($('detail').open)renderDetailTurn();};
 roomAtlas.onload=()=>{renderRosterTurns();renderLobby();if($('detail').open)renderDetailTurn();};
 
 const roomForms=new Map();
-const DEMO_SEAT={x:1.46,z:1.11}, demoDeskRoute=createGuildDeskRoute(DEMO_SEAT);
+const allStations=Object.keys(GUILD_PREVIEW_STATIONS);
+const stationRoutes=Object.fromEntries(allStations.map(n=>[n,createGuildStationRoute(n)]));
+const stationCanvases=Object.fromEntries(allStations.map(n=>{
+  const c=document.createElement('canvas');c.width=144;c.height=180;return [n,c];
+}));
+const stationArtCache=new Map();
+
 let vesperSitting=true,vesperTailSpread=0,workerTailSpread=0,tailLast=null,room3d=null,room3dTried=false;
 $('vesperPose').onclick=()=>{vesperSitting=!vesperSitting;$('vesperPose').textContent=vesperSitting?'Stand up':'Sit down';};
 
@@ -724,12 +781,26 @@ $('delegateMission').onclick=()=>{
   else {$('floorNotice').textContent='Vesper assigned the demo mission to '+agent+'.';replayGuild(agent);}
   showStation(agent);
 };
+let openStation='Vesper';
 function showStation(name){
   const station=GUILD_STATIONS[name];if(!station)return;
+  openStation=name;
   $('stationName').textContent=name+' · '+station.title;
   $('stationTool').textContent=station.tool;$('stationWork').textContent=station.work;$('stationCard').hidden=false;
   $('vesperPose').hidden=name!=='Vesper';$('vesperPose').textContent=vesperSitting?'Stand up':'Sit down';
+  $('watchStation').textContent=name==='Argus'?'Watch lookout demo':'Watch walk and work';
 }
+allStations.forEach(name=>{
+  const station=GUILD_STATIONS[name];
+  const badge=document.createElement('button');badge.type='button';badge.className='room-station-chip';
+  badge.dataset.stationAnchor=name;badge.textContent=name;badge.setAttribute('aria-label','Open '+name+'’s station');
+  badge.onclick=()=>showStation(name);document.querySelector('.floor').append(badge);
+  const b=document.createElement('button');b.type='button';b.dataset.stationRoster=name;
+  const title=document.createElement('strong'),small=document.createElement('small');
+  title.textContent=name;small.textContent=station.title;b.append(title,small);
+  b.onclick=()=>showStation(name);$('stationRoster').append(b);
+});
+$('watchStation').onclick=()=>{replayGuild(openStation);show('floor');};
 $('ledgerSpot').onclick=()=>showStation('Vesper');
 $('benchSpot').onclick=()=>showStation(motionFocus);
 $('closeStation').onclick=()=>{$('stationCard').hidden=true;};
@@ -740,10 +811,10 @@ const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
 let motionStart=performance.now(), motionDispatched=false, motionApproved=false, motionRevision=false, motionFocus='Cinder', lastDraw=0;
 function renderGuildPreview(now) {
   const elapsed=Math.max(0,now-motionStart)/1000, reduced=motionPreference.matches;
-  const journey=demoDeskRoute(elapsed,reduced,motionDispatched);
+  const journey=stationRoutes[motionFocus](elapsed,reduced,motionDispatched);
   const walking=!motionApproved&&journey.stage==='walk';
   const seated=journey.stage==='work'||(journey.stage==='sit'&&journey.sit>.52);
-  const movingDirection=directionForGuildAngle(journey.yaw-Math.atan2(8.05-journey.x,8.75-journey.z));
+  const movingDirection=directionForGuildAngle(journey.yaw-Math.atan2(8.6-journey.x,10.5-journey.z));
   const mode=!motionDispatched?'idle':motionApproved?'done':
     walking?'walk':motionRevision?'blocked':journey.stage!=='work'?'idle':motionFocus==='Argus'?'focus':'work';
   const x=walking?20+Math.min(1,journey.distance/3.6)*45:65;
@@ -765,11 +836,24 @@ function renderGuildPreview(now) {
   if($('motionLabel').textContent!==label)$('motionLabel').textContent=label;
   if(!room3dTried&&$('floorPanel').getBoundingClientRect().width&&globalThis.GuildRoom3D){
     room3dTried=true;
-    room3d=globalThis.GuildRoom3D.createGuildRoom(document.querySelector('.floor'),$('floorVesper'),$('floorCinder'));
+    room3d=globalThis.GuildRoom3D.createGuildRoom(document.querySelector('.floor'),$('floorCinder'),stationCanvases);
   }
-  if(room3d)room3d.render({elapsed,mode,focus:motionFocus,reduced,vesperSitting,journey,
-    workerContact:seated?guildSpriteContacts(roomSeated,motionFocus,form,movingDirection):null,
-    vesperContact:vesperSitting?guildSpriteContacts(roomSeated,'Vesper',visibleVesperForm(),directionV):null});
+  if(room3d){
+    const stationContacts={};
+    for(const name of allStations){
+      const v=name==='Vesper',home=guildPreviewSeat(name),isSeated=!v||vesperSitting;
+      const stationForm=v?visibleVesperForm():roomForms.get(name)??0;
+      const dir=isSeated?directionForGuildAngle(Math.PI-Math.atan2(8.6-home.x,10.5-home.z)):0;
+      const key=[stationForm,dir,isSeated,v?Math.round(vesperTailSpread*32):0].join(':');
+      if(stationArtCache.get(name)!==key){
+        if(paintGuildTurnaround(stationCanvases[name].getContext('2d'),roomAtlas,name,stationForm,dir,'idle',
+          elapsed,reduced,roomSeated,isSeated,v?vesperTailSpread:0))stationArtCache.set(name,key);
+      }
+      stationContacts[name]=isSeated?guildSpriteContacts(roomSeated,name,stationForm,dir):null;
+    }
+    room3d.render({elapsed,mode,focus:motionFocus,reduced,vesperSitting,journey,stationContacts,started:motionDispatched,
+      workerContact:seated?guildSpriteContacts(roomSeated,motionFocus,form,movingDirection):null});
+  }
   else if(motionFocus==='Vesper')$('floorVesper').style.visibility='hidden';else $('floorVesper').style.visibility='visible';
   const prop=motionFocus==='Cinder'?'screen':motionFocus==='Argus'?'camera':'paper';
   document.querySelectorAll('[data-bench-prop]').forEach(e=>{e.hidden=e.dataset.benchProp!==prop;e.style.display=e.hidden?'none':'';});

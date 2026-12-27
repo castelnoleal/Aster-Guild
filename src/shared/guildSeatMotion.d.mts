@@ -7,4 +7,7 @@ export function guildDeskPose(desk:{x:number;y:number;w:number;h:number},rotatio
 export function guildFootContact(distance:number,foot:number):{offset:number;lift:number;planted:boolean};
 export type GuildContact={hipX:number;hipY:number;footY:number};
 export function guildSeatFit(contact: GuildContact, seatHeight:number,floor?:number):{height:number;width:number;centerY:number;centerRight:number};
-export function createGuildDeskRoute(seat:{x:number;z:number}):(time:number,reduced?:boolean,started?:boolean)=>{stage:string;x:number;z:number;yaw:number;distance:number;sit:number};
+export function createGuildDeskRoute(seat:{x:number;z:number},waypoints?:{x:number;z:number}[]):(time:number,reduced?:boolean,started?:boolean)=>{stage:string;x:number;z:number;yaw:number;distance:number;sit:number};
+export const GUILD_PREVIEW_STATIONS: Readonly<Record<string,{x:number;z:number;kind:string}>>;
+export function guildPreviewSeat(name:string):{x:number;z:number}|null;
+export function createGuildStationRoute(name:string):ReturnType<typeof createGuildDeskRoute>|null;

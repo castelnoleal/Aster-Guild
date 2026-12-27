@@ -39,7 +39,7 @@ export function guildSeatFit(contact, seatHeight, floor=0) {
     centerRight:(.5-contact.hipX)*height*.80};
 }
 
-export function createGuildDeskRoute(seat) {
+export function createGuildDeskRoute(seat, waypoints=null) {
   // A curved approach goes around the OUTSIDE of the chair, ending beside
   // it. The actor then turns in place and settles into the physical seat.
   const points=[{x:-1.10,z:2.18},{x:.40,z:2.20},{x:seat.x+.84,z:2.18},{x:seat.x+.40,z:seat.z-.10}];
@@ -47,13 +47,32 @@ export function createGuildDeskRoute(seat) {
     const n=1-t, p=[n*n*n,3*n*n*t,3*n*t*t,t*t*t];
     return {x:p.reduce((sum,v,i)=>sum+v*points[i].x,0),z:p.reduce((sum,v,i)=>sum+v*points[i].z,0)};
   };
-  const samples=[{...cubic(0),distance:0}];
-  for(let i=1;i<=72;i++){
-    const next=cubic(i/72),prev=samples[i-1];
-    samples.push({...next,distance:prev.distance+Math.hypot(next.x-prev.x,next.z-prev.z)});
-  }
+  const samples=[];
+  const push=p=>{
+    const last=samples.at(-1);
+    const length=last?Math.hypot(p.x-last.x,p.z-last.z):0;
+    if(!last||length>1e-5)samples.push({...p,distance:(last?.distance??0)+length});
+  };
+  if(waypoints?.length>=2){
+    const mix=(a,b,t)=>({x:lerp(a.x,b.x,t),z:lerp(a.z,b.z,t)});
+    push(waypoints[0]);
+    for(let i=1;i<waypoints.length-1;i++){
+      const [a,b,c]=waypoints.slice(i-1,i+2);
+      const before=mix(b,a,Math.min(.30,.17/Math.hypot(b.x-a.x,b.z-a.z)));
+      const after=mix(b,c,Math.min(.30,.17/Math.hypot(b.x-c.x,b.z-c.z)));
+      push(before);
+      for(let j=1;j<=10;j++){
+        const t=j/10;
+        push(mix(mix(before,b,t),mix(b,after,t),t));
+      }
+    }
+    push(waypoints.at(-1));
+  }else for(let i=0;i<=72;i++)push(cubic(i/72));
   const end=samples.at(-1), approach=samples.at(-2);
   const heading=Math.atan2(end.x-approach.x,end.z-approach.z);
+  const walkEnd=waypoints?Math.max(1.8,end.distance/1.52):GUILD_DEMO_WALK_END;
+  const turnEnd=walkEnd+(GUILD_DEMO_TURN_END-GUILD_DEMO_WALK_END);
+  const sitEnd=turnEnd+(GUILD_DEMO_SIT_END-GUILD_DEMO_TURN_END);
   function walkAt(distance) {
     const i=samples.findIndex(a=>a.distance>=distance);
     const hi=Math.max(1,i<0?samples.length-1:i), a=samples[hi-1],b=samples[hi];
@@ -63,9 +82,9 @@ export function createGuildDeskRoute(seat) {
   return (time,reduced=false,started=true)=>{
     if(!started)return {stage:'ready',x:end.x,z:end.z,yaw:Math.PI,distance:0,sit:0};
     const t=Math.max(0,time);
-    if(reduced||t>=GUILD_DEMO_SIT_END)return {stage:'work',x:seat.x,z:seat.z,yaw:Math.PI,distance:end.distance,sit:1};
-    if(t<GUILD_DEMO_WALK_END){
-      const u=clamp01(t/GUILD_DEMO_WALK_END);
+    if(reduced||t>=sitEnd)return {stage:'work',x:seat.x,z:seat.z,yaw:Math.PI,distance:end.distance,sit:1};
+    if(t<walkEnd){
+      const u=clamp01(t/walkEnd);
       // Derivative ramps to zero at both ends without crawling the whole route.
       const ramp=.17;
       const progress=u<ramp ? u*u/(2*ramp*(1-ramp)) : u>1-ramp
@@ -73,11 +92,34 @@ export function createGuildDeskRoute(seat) {
       const d=end.distance*progress;
       return {stage:'walk',...walkAt(d),distance:d,sit:0};
     }
-    if(t<GUILD_DEMO_TURN_END){
-      const u=ease(clamp01((t-GUILD_DEMO_WALK_END)/(GUILD_DEMO_TURN_END-GUILD_DEMO_WALK_END)));
+    if(t<turnEnd){
+      const u=ease(clamp01((t-walkEnd)/(turnEnd-walkEnd)));
       return {stage:'turn',x:end.x,z:end.z,yaw:heading+wrappedAngle(Math.PI-heading)*u,distance:end.distance,sit:0};
     }
-    const sit=ease(clamp01((t-GUILD_DEMO_TURN_END)/(GUILD_DEMO_SIT_END-GUILD_DEMO_TURN_END)));
+    const sit=ease(clamp01((t-turnEnd)/(sitEnd-turnEnd)));
     return {stage:'sit',x:lerp(end.x,seat.x,sit),z:lerp(end.z,seat.z,sit),yaw:Math.PI,distance:end.distance,sit};
   };
+}
+
+// A single coordinate contract for the actual desks, fixed chair cushions,
+// navigation waypoints, overlays, and deterministic browser acceptance tests.
+export const GUILD_PREVIEW_STATIONS=Object.freeze({
+  Vesper:Object.freeze({x:-2.65,z:-1.98,kind:'ledger'}),
+  Cinder:Object.freeze({x:-2.65,z:.84,kind:'code'}),
+  Orison:Object.freeze({x:0,z:-1.98,kind:'study'}),
+  Mirren:Object.freeze({x:2.65,z:-1.98,kind:'stage'}),
+  Lyra:Object.freeze({x:0,z:.84,kind:'scribe'}),
+  Argus:Object.freeze({x:2.65,z:.84,kind:'camera'})
+});
+export function guildPreviewSeat(name){
+  const desk=GUILD_PREVIEW_STATIONS[name];
+  if(!desk)return null;
+  return {x:desk.x+.10,z:desk.z+.94};
+}
+export function createGuildStationRoute(name) {
+  const seat=guildPreviewSeat(name);
+  if(!seat)return null;
+  const aisle=seat.x+1.22, floorZ=3.34;
+  const path=[{x:.10,z:floorZ},{x:aisle,z:floorZ},{x:aisle,z:seat.z-.09},{x:seat.x+.42,z:seat.z-.09}];
+  return createGuildDeskRoute(seat,path);
 }

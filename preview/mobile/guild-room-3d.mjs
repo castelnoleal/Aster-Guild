@@ -1,4 +1,4 @@
-import { guildSeatFit } from "../../src/shared/guildSeatMotion.mjs";
+import { guildSeatFit, GUILD_PREVIEW_STATIONS, guildPreviewSeat } from "../../src/shared/guildSeatMotion.mjs";
 /* Original Guild room scene for the standalone preview. Bundled locally with Three.js. */
 import {
   BoxGeometry, CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial,
@@ -6,7 +6,7 @@ import {
   Vector3, WebGLRenderer
 } from 'three';
 
-export function createGuildRoom(container, vesperCanvas, workerCanvas) {
+export function createGuildRoom(container, workerCanvas, rosterCanvases) {
   let r;
   try { r=new WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power',preserveDrawingBuffer:true}); }
   catch { return null; }
@@ -16,10 +16,10 @@ export function createGuildRoom(container, vesperCanvas, workerCanvas) {
   r.domElement.setAttribute('aria-hidden','true');
   const scene=new Scene();scene.background=new Color('#291d29');
   const camera=new OrthographicCamera(-4,4,3,-3,.1,40);
-  camera.position.set(8.05,8.05,8.75);camera.lookAt(0,.35,.17);camera.updateMatrixWorld(true);
+  camera.position.set(8.6,10.5,10.5);camera.lookAt(0,.36,.28);camera.updateMatrixWorld(true);
   const light=new DirectionalLight('#ffd5ab',2.12);
   light.position.set(-4,8,5);light.castShadow=true;light.shadow.mapSize.set(1024,1024);
-  Object.assign(light.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:.4,far:20});
+  Object.assign(light.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:.4,far:23});
   light.shadow.bias=-.0002;light.shadow.normalBias=.025;light.shadow.radius=2.5;
   scene.add(light,new HemisphereLight('#ffe4d2','#5c4565',2.05));
   const edge=new DirectionalLight('#e6b9f2',.35);edge.position.set(4,5,-6);scene.add(edge);
@@ -36,26 +36,25 @@ export function createGuildRoom(container, vesperCanvas, workerCanvas) {
     m.position.set(x,y,z);m.receiveShadow=true;m.castShadow=h>.025;parent.add(m);return m;
   }
   const floor=new Group();scene.add(floor);
-  box(floor,0,-.20,.12,6.75,.32,5.24,'#473141');
-  box(floor,0,-.065,.12,6.67,.14,5.17,'#886051');
+  box(floor,0,-.20,.09,8.9,.32,7.13,'#473141');
+  box(floor,0,-.065,.09,8.82,.14,7.04,'#886051');
   const woods=['#996c58','#946653','#a57660','#ab7b64','#a0725d'];
-  for(let z=0;z<10;z++)for(let x=0;x<9;x++){
-    const width=.730;
-    box(floor,-3.30+width/2+x*width,-.005,-2.42+.249+z*.505,width-.016,.013,.492,woods[(x*3+z*7)%woods.length]);
+  for(let z=0;z<14;z++)for(let x=0;x<3;x++){
+    const width=2.928;
+    box(floor,-4.38+width/2+x*width,-.005,-3.42+.249+z*.501,width-.012,.013,.490,woods[(x*3+z*7)%woods.length]);
   }
-  box(floor,0,-.030,2.72,6.75,.08,.065,'#bc866b');
-  box(floor,3.37,-.030,.12,.06,.08,5.22,'#bc866b');
-  // Cut-away walls and wainscot keep the table surfaces readable.
-  box(scene,0,.91,-2.47,6.72,1.82,.17,'#745564');
-  box(scene,-3.31,.91,.10,.17,1.82,5.15,'#795a68');
-  box(scene,0,.26,-2.36,6.57,.51,.07,'#604055');
-  box(scene,-3.19,.26,.12,.07,.51,5.01,'#64808a');
-  box(scene,0,.53,-2.31,6.57,.065,.105,'#ae7e73');
-  box(scene,-3.16,.53,.11,.095,.065,5.01,'#aa7e73');
-  box(scene,0,1.83,-2.47,6.72,.09,.26,'#a57b7c');
-  box(scene,-3.31,1.83,.11,.26,.09,5.15,'#a57b7c');
+  box(floor,0,-.030,3.65,8.9,.08,.06,'#bc866b');
+  box(floor,4.45,-.030,.09,.06,.08,7.13,'#bc866b');
+  box(scene,0,.75,-3.46,8.86,1.50,.16,'#745564');
+  box(scene,-4.39,.75,.07,.16,1.50,7.10,'#795a68');
+  box(scene,0,.24,-3.35,8.69,.47,.07,'#604055');
+  box(scene,-4.28,.24,.11,.07,.47,6.88,'#64808a');
+  box(scene,0,.49,-3.33,8.69,.057,.105,'#ae7e73');
+  box(scene,-4.24,.49,.10,.095,.057,6.88,'#aa7e73');
+  box(scene,0,1.52,-3.46,8.88,.08,.24,'#a57b7c');
+  box(scene,-4.39,1.52,.08,.24,.08,7.10,'#a57b7c');
   // A modest bookcase and a single brass crest, no floating stage decoration.
-  const shelf=new Group();shelf.position.set(-1.96,0,-2.11);scene.add(shelf);
+  const shelf=new Group();shelf.position.set(-2.80,0,-3.11);scene.add(shelf);
   box(shelf,0,.59,.03,1.26,1.19,.26,'#593b41');
   box(shelf,0,.62,-.13,1.31,1.24,.08,'#462d38');
   const papers=['#db9b76','#a975a7','#75939a','#c3a77e','#a35f6e'];
@@ -63,12 +62,12 @@ export function createGuildRoom(container, vesperCanvas, workerCanvas) {
     box(shelf,0,h,.20,1.28,.075,.37,'#85574c');
     for(let i=0;i<6;i++)box(shelf,-.47+i*.17,h+.113+((i+1)%2)*.022,.153,.10,.18+((i+1)%2)*.044,.14,papers[(i+Math.round(h*10))%5]);
   }
-  box(scene,.67,1.23,-2.35,1.14,.66,.06,'#3b303d');
-  box(scene,.67,1.23,-2.31,1.02,.54,.018,'#895c69');
-  const sigil=box(scene,.67,1.23,-2.29,.30,.30,.020,'#e4af75');sigil.rotation.z=Math.PI/4;
-  box(scene,.67,1.23,-2.272,.11,.32,.018,'#f7d19d');
-  box(scene,.67,1.23,-2.271,.32,.11,.018,'#f7d19d');
-  const rug=new Group();rug.position.set(-.03,0,.30);scene.add(rug);
+  box(scene,.67,1.13,-3.34,1.14,.66,.06,'#3b303d');
+  box(scene,.67,1.13,-3.30,1.02,.54,.018,'#895c69');
+  const sigil=box(scene,.67,1.13,-3.28,.30,.30,.020,'#e4af75');sigil.rotation.z=Math.PI/4;
+  box(scene,.67,1.13,-3.262,.11,.32,.018,'#f7d19d');
+  box(scene,.67,1.13,-3.261,.32,.11,.018,'#f7d19d');
+  const rug=new Group();rug.position.set(-.03,0,2.75);scene.add(rug);
   box(rug,0,.006,0,2.2,.013,1.12,'#6d3f55');
   box(rug,0,.014,0,2.07,.009,.99,'#bd7d72');
   box(rug,0,.019,0,1.94,.009,.87,'#7c4860');
@@ -118,40 +117,60 @@ export function createGuildRoom(container, vesperCanvas, workerCanvas) {
       sprig.rotation.z=angle;
     }
   }
-  const v={x:-1.52,z:-.98}, w={x:1.32,z:.17};
-  const deskV=worktable(v.x,v.z), deskW=worktable(w.x,w.z);
-  const chairV=chair(v.x,v.z+.80,'#9f5b70'), chairW=chair(w.x+.14,w.z+.92,'#7b667f');
-  lamp(deskV,-.59,-.243);book(deskV,.10,.06,'#a05c63');vase(deskV,.65,-.28);
-  const ledgerPage=box(deskV,.30,tableH+.065,.086,.225,.011,.190,'#f6d3b1');ledgerPage.rotation.y=-.18;
-  const quill=box(deskV,.36,tableH+.088,.04,.049,.019,.276,'#db9876');quill.rotation.y=.46;
-  lamp(deskW,-.62,-.285);
-  const groups={screen:new Group(),paper:new Group(),camera:new Group()};
-  for(const g of Object.values(groups))deskW.add(g);
-  const screen=groups.screen;
-  box(screen,.06,tableH+.046,-.24,.32,.035,.20,'#353441');
-  box(screen,.06,tableH+.118,-.262,.075,.148,.055,'#42404c');
-  box(screen,.06,tableH+.307,-.26,.565,.34,.056,'#403b4d');
-  box(screen,.06,tableH+.31,-.225,.501,.272,.013,'#425b61','#335f61');
-  for(let i=0;i<5;i++)box(screen,.015-(i%2)*.031,tableH+.386-i*.036,-.213,.31-(i%3)*.043,.013,.009,
-    ['#f3bb9e','#c3e1d4','#e8c887'][i%3],'#526f71');
-  box(screen,.055,tableH+.058,.125,.405,.033,.15,'#514052');
-  const keys=[];
-  for(let y=0;y<3;y++)for(let x=0;x<9;x++)keys.push(box(screen,-.108+x*.04,tableH+.080,.077+y*.044,
-    .027,.014,.025,'#bc96a4'));
-  box(screen,.409,tableH+.062,.12,.104,.056,.134,'#716076');
-  box(screen,.58,tableH+.049,-.28,.13,.044,.15,'#926c75');
-  book(groups.paper,-.04,.10,'#8f6380');
-  const writingLeft=box(groups.paper,-.055,tableH+.078,.102,.25,.013,.205,'#e6c5aa');
-  const writingRight=box(groups.paper,.195,tableH+.080,.102,.25,.014,.205,'#f5ddbf');
-  writingLeft.rotation.y=.04;writingRight.rotation.y=-.06;
-  const pen=box(groups.paper,.30,tableH+.099,.115,.03,.027,.19,'#ad6e79');pen.rotation.y=.41;
-  book(groups.paper,.55,-.18,'#836784');
-  box(groups.camera,.12,tableH+.064,-.13,.32,.06,.29,'#645467');
-  box(groups.camera,.12,tableH+.185,-.13,.08,.205,.08,'#725d72');
-  box(groups.camera,.12,tableH+.315,-.136,.35,.21,.163,'#62617c');
-  box(groups.camera,.12,tableH+.315,-.032,.159,.128,.108,'#a1b6ba');
-  box(groups.camera,.12,tableH+.316,.032,.113,.092,.04,'#5b7189','#47667e');
-  book(groups.camera,.45,.146,'#95849a');
+  const furniture={}, staffNames=Object.keys(GUILD_PREVIEW_STATIONS);
+  const palettes={Vesper:'#a75d74',Cinder:'#9d6659',Orison:'#56778a',Mirren:'#598678',Lyra:'#8b628c',Argus:'#67798e'};
+  function flat(parent,x,z,w,d,c,y=.060){
+    return box(parent,x,tableH+y,z,w,.027,d,c);
+  }
+  function upright(parent,x,z,w,h,c,glow=''){
+    return box(parent,x,tableH+h/2+.048,z,w,h,.060,c,glow);
+  }
+  for(const name of staffNames) {
+    const d=GUILD_PREVIEW_STATIONS[name],s=guildPreviewSeat(name),desk=worktable(d.x,d.z);
+    const resting=chair(s.x,s.z,palettes[name]);lamp(desk,-.61,-.27);
+    let motion=null,lastKey=-1;
+    if(d.kind==='code'){
+      flat(desk,.06,-.24,.32,.20,'#353441');
+      upright(desk,.06,-.24,.56,.37,'#403b4d');
+      box(desk,.06,tableH+.28,-.205,.49,.27,.018,'#426363','#34686a');
+      for(let j=0;j<4;j++)box(desk,.022-(j%2)*.038,tableH+.349-j*.036,-.192,.28-(j%3)*.045,.012,.009,
+        ['#f8bca0','#c4ead8','#f0ca8c'][j%3],'#5c7780');
+      flat(desk,.055,.126,.405,.15,'#514052');
+      const keys=[];
+      for(let y=0;y<3;y++)for(let x=0;x<9;x++)keys.push(box(desk,-.108+x*.04,tableH+.082,.077+y*.044,.027,.014,.025,'#bc96a4'));
+      flat(desk,.41,.13,.104,.134,'#746078');
+      motion=(t,active)=>{
+        if(lastKey>=0)keys[lastKey].material=material('#bc96a4');
+        lastKey=active?Math.floor(t*6)%keys.length:-1;
+        if(lastKey>=0)keys[lastKey].material=material('#f4c38a','#c3805c');
+      };
+    } else if(d.kind==='camera'){
+      flat(desk,.10,-.16,.27,.26,'#645467');
+      upright(desk,.10,-.16,.07,.23,'#725d72');
+      box(desk,.10,tableH+.31,-.16,.34,.20,.17,'#62617c');
+      box(desk,.10,tableH+.31,-.051,.16,.133,.115,'#a2b8c0');
+      const lens=box(desk,.10,tableH+.31,.02,.11,.09,.034,'#657c98','#435978');
+      book(desk,.48,.17,'#95849a');
+      motion=(t,active)=>{lens.material=active?material('#9ec4dd','#5f99bf'):material('#657c98','#435978');};
+    } else if(d.kind==='stage'){
+      upright(desk,.20,-.24,.54,.27,'#4d705e');
+      for(let i=0;i<3;i++)box(desk,.04+i*.15,tableH+.208,-.204,.098,.11,.02,['#ebc6a6','#d2e9cd','#b8d9d2'][i]);
+      const card=flat(desk,.04,.126,.26,.15,'#ead4b0');
+      book(desk,.52,.15,'#8eaa93');
+      motion=(t,active)=>{card.rotation.y=active?Math.sin(t*3)*.12:0;};
+    } else {
+      const colors=d.kind==='study'?['#577c98','#899da1','#e0bd79']:d.kind==='scribe'?['#986499','#c3849a','#d9bb9d']:['#a05c63','#bd8082','#eeceac'];
+      book(desk,.48,-.16,colors[0]);book(desk,.55,-.06,colors[1]);
+      flat(desk,-.07,.10,.34,.24,colors[1]);
+      flat(desk,.016,.117,.39,.20,'#f7dfbd',.083);
+      for(let i=0;i<3;i++)flat(desk,.01,.06+i*.039,.27-i*.037,.008,colors[0],.10);
+      const quill=box(desk,.294,tableH+.093,.06,.035,.018,.214,colors[2]);quill.rotation.y=.37;
+      if(d.kind==='ledger')vase(desk,.60,-.28);
+      if(d.kind==='study')upright(desk,.36,-.20,.28,.22,'#d1ae89');
+      motion=(t,active)=>{quill.rotation.y=.37+(active?Math.sin(t*4)*.13:0);};
+    }
+    furniture[name]={desk,resting,motion};
+  }
 
   function actor(canvas){
     const texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;
@@ -162,7 +181,8 @@ export function createGuildRoom(container, vesperCanvas, workerCanvas) {
     shadow.rotation.x=-Math.PI/2;scene.add(shadow);
     return {mesh,texture,shadow};
   }
-  const va=actor(vesperCanvas), wa=actor(workerCanvas);
+  const seatedActors=Object.fromEntries(staffNames.map(n=>[n,actor(rosterCanvases[n])]));
+  const wa=actor(workerCanvas);
   const vector=new Vector3();
   function place(sprite,x,z,visible,contact=null,sit=0){
     sprite.mesh.visible=visible;sprite.shadow.visible=visible;
@@ -184,41 +204,37 @@ export function createGuildRoom(container, vesperCanvas, workerCanvas) {
     vector.set(x,y,z).project(camera);
     node.style.left=((vector.x+1)*50)+'%';node.style.top=((1-vector.y)*50)+'%';
   }
-  let width=0,height=0, previousType='', lastKey=-1, dirty=true;
+  let width=0,height=0,dirty=true;
   container.append(r.domElement);
-  container.classList.add('room-live');
-  r.domElement.addEventListener('webglcontextlost',()=>{container.classList.remove('room-live');r.domElement.hidden=true;r.domElement.style.display='none';});
+  container.classList.add('room-live','guild-six');
+  r.domElement.addEventListener('webglcontextlost',()=>{container.classList.remove('room-live','guild-six');r.domElement.hidden=true;r.domElement.style.display='none';});
   function render(state){
     if(r.domElement.hidden)return;
     const wpx=container.clientWidth,hpx=container.clientHeight;
     if(!wpx||!hpx)return;
     if(wpx!==width||hpx!==height){
       width=wpx;height=hpx;
-      const span=4.58;
+      const span=6.18;
       camera.left=-span;camera.right=span;camera.top=span*hpx/wpx;camera.bottom=-camera.top;
       camera.updateProjectionMatrix();r.setSize(wpx,hpx,false);dirty=true;
-      positionHotspot(container.querySelector('#ledgerSpot'),v.x,.78,v.z+.04);
-      positionHotspot(container.querySelector('#benchSpot'),w.x,.82,w.z+.03);
+      for(const n of staffNames){
+        const d=GUILD_PREVIEW_STATIONS[n];
+        positionHotspot(container.querySelector('[data-station-anchor="'+n+'"]'),d.x+.57,.85,d.z-.30);
+      }
     }
-    const {elapsed,walking,mode,focus,reduced}=state;
-    const kind=focus==='Cinder'?'screen':focus==='Argus'?'camera':'paper';
-    if(previousType!==kind){
-      for(const [k,g] of Object.entries(groups))g.visible=k===kind;
-      previousType=kind;dirty=true;
+    const {elapsed,mode,focus,reduced,journey:j,started}=state;
+    const active=mode==='work'||mode==='focus';
+    for(const name of staffNames){
+      const home=guildPreviewSeat(name), v=name==='Vesper';
+      const idle=seatedActors[name], placeholder=state.stationContacts[name];
+      const stand=v&&!state.vesperSitting;
+      place(idle,stand?home.x-.43:home.x,stand?home.z+.18:home.z,
+        !started||name!==focus,placeholder,0);
+      furniture[name].motion?.(elapsed,started&&name===focus&&active&&!reduced);
+      const chip=container.querySelector('[data-station-anchor="'+name+'"]');
+      if(chip)chip.dataset.active=String(started&&name===focus);
     }
-    if(lastKey>=0)keys[lastKey].material=material('#bc96a4');
-    lastKey=!reduced&&mode==='work'&&kind==='screen'?Math.floor(elapsed*6)%keys.length:-1;
-    if(lastKey>=0)keys[lastKey].material=material('#f4c38a','#c3805c');
-    pen.rotation.y=.41+(!reduced&&mode==='work'?Math.sin(elapsed*4)*.12:0);
-    const seatZ=w.z+.94, seatX=w.x+.14, vesperSitting=state.vesperSitting;
-    const j=state.journey;
-    place(va,vesperSitting?v.x:v.x-.40,vesperSitting?v.z+.84:v.z+1.01,
-      focus!=='Vesper',state.vesperContact);
-    place(wa,j.x,j.z,true,state.workerContact,j.sit);
-    // The chair does not chase a moving actor. It is at the destination
-    // before the turn, and its cushion shares the same anchor as the hips.
-    chairV.position.z=v.z+.84;
-    chairW.position.set(seatX,0,seatZ);
+    place(wa,j.x,j.z,started,state.workerContact,j.sit);
     r.shadowMap.needsUpdate=dirty;
     r.render(scene,camera);dirty=false;
   }

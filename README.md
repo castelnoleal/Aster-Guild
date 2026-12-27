@@ -1,6 +1,6 @@
 # Aster Guild preview
 
-See [mobile preview and desktop setup](docs/ASTER-GUILD-PREVIEW.md). This branch is based on DevLabs; the upstream guide below describes the inherited product.
+See [mobile preview and desktop setup](docs/ASTER-GUILD-PREVIEW.md). The [Aster Guild roadmap](docs/ASTER-GUILD-ROADMAP.md) defines the next production milestone and its acceptance checks. This branch is based on DevLabs; the upstream guide below describes the inherited product.
 
 <div align="center">
 

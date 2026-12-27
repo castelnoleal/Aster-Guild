@@ -33,3 +33,27 @@ test('route ends beside chair, turns before placing pelvis, and never teleports 
   assert.equal(route(.03,true,true).stage,'work');
   assert.equal(route(5,false,false).stage,'ready');
 });
+
+test('every Guild station has a separate seat and a clear walk, turn and sit route', async()=>{
+  const {GUILD_PREVIEW_STATIONS,guildPreviewSeat,createGuildStationRoute}=await import('../src/shared/guildSeatMotion.mjs');
+  const names=Object.keys(GUILD_PREVIEW_STATIONS);
+  assert.equal(names.length,6);
+  assert.equal(new Set(names.map(n=>GUILD_PREVIEW_STATIONS[n].kind)).size,6);
+  assert.equal(new Set(names.map(n=>JSON.stringify(guildPreviewSeat(n)))).size,6);
+  for(const name of names){
+    const route=createGuildStationRoute(name),seat=guildPreviewSeat(name);
+    const states=new Set();
+    for(let t=0;t<=12;t+=.03){
+      const p=route(t);
+      states.add(p.stage);
+      if(p.stage==='walk')for(const desk of Object.values(GUILD_PREVIEW_STATIONS)){
+        assert.ok(Math.abs(p.x-desk.x)>.95||Math.abs(p.z-desk.z)>.60,
+          name+' crosses a desk footprint at '+t);
+      }
+      if(p.stage==='work'){assert.equal(p.x,seat.x);assert.equal(p.z,seat.z);}
+    }
+    assert.deepEqual([...states],['walk','turn','sit','work'],name);
+    const reduced=route(.04,true,true);
+    assert.equal(reduced.stage,'work');assert.equal(reduced.x,seat.x);assert.equal(reduced.z,seat.z);
+  }
+});
