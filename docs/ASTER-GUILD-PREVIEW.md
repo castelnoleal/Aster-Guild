@@ -51,3 +51,9 @@ The phone concept now includes an original, locally bundled Three.js room with a
 Vesper's nine tails are gathered visually into one at rest, while seated, and while walking. An upright stance eases them into a compact moving fan and folds them back down when she sits. In the demo, tap Vesper’s ledger and use **Stand up** or **Sit down**. Reduced motion removes the flourish and switches smoothly authored poses without animation.
 
 After editing the 3D room source, run `node tools/build-guild-room.mjs`, then `node tools/embed-guild-motion.mjs /path/to/preview.html` for the self-contained preview. This does not build an APK or publish a site.
+
+### Walk, turn, then sit
+
+The demo approaches from the clear side of the workstation, stops, turns to face the desk, and settles onto a fixed chair. The gait advances with distance travelled instead of looping while paused. Seated character artwork is fitted using the pelvis-to-sole span: the pelvis is positioned at the cushion and the feet on the floor. The seat does not slide to follow the character. Vesper's seated sprites have a clean transparent cutout, without the previous background or other rows' fragments.
+
+The desktop desk lookup now uses the rotated desk pose and a nearby physical chair cushion when present. The sprite uses its actual movement distance and remains upright while turning toward the chair. Existing job assignment, permissions and provider calls are unchanged.

@@ -23,6 +23,13 @@ def fill(sheet, name, atlas, i):
             top=(i*3+form+1)*144-height-2
             atlas.paste((0,0,0,0),(col*96,(i*3+form)*144,(col+1)*96,(i*3+form+1)*144))
             atlas.paste(t.resize((width,height),Image.Resampling.LANCZOS),(left,top))
+if '--vesper-only' in sys.argv:
+    seated_path=root/'familiar-seated.webp'
+    seat=Image.open(seated_path).convert('RGBA')
+    fill(src/'Vesper-seated.png','Vesper',seat,0)
+    seat.save(seated_path,quality=83,method=4)
+    print('Replaced only Vesper’s fifteen transparent seated cutouts.')
+    sys.exit(0)
 for i,n in enumerate(turns.NAMES):
     fill(src/f'{n}-seated.png',n,seat,i)
 fill(src/'Vesper-standing.png','Vesper',standing,0)

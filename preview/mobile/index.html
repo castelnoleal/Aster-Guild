@@ -400,6 +400,92 @@ function paintGuildActor(ctx, name, action, time, facing=1, reduced=false, portr
 }
 
 /* GUILD_MOTION_END */
+/* GUILD_SEAT_START */
+// World-space route, stance and anatomical anchors used by the Guild renderers.
+const clamp01=x=>Math.max(0,Math.min(1,x));
+const GUILD_STRIDE_METERS=.48;
+const GUILD_DEMO_WALK_END=2.85;
+const GUILD_DEMO_TURN_END=3.18;
+const GUILD_DEMO_SIT_END=3.76;
+const ease=x=>x*x*(3-2*x);
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+function wrappedAngle(angle) {
+  return Math.atan2(Math.sin(angle),Math.cos(angle));
+}
+function guildDeskPose({x,y,w,h},rotation,chairs=[]) {
+  const pivotX=x+w/2,pivotY=y+h/2, cos=Math.cos(rotation),sin=Math.sin(rotation);
+  const dx=39-w/2,dy=50-h/2;
+  const expected={x:pivotX+dx*cos+dy*sin,y:pivotY-dx*sin+dy*cos};
+  let chair=null, distance=20;
+  for(const c of chairs){
+    const d=Math.hypot(c.x-expected.x,c.y-expected.y);
+    if(d<distance){distance=d;chair=c;}
+  }
+  return {...(chair||expected),facing:wrappedAngle(Math.PI+rotation)};
+}
+
+// Moves one pose against actual world distance, not against the wall clock.
+// During stance, the foot's reverse travel cancels the sprite root advance.
+function guildFootContact(distance,foot) {
+  const phase=((distance/GUILD_STRIDE_METERS+(foot?0.5:0))%1+1)%1;
+  const stance=.56;
+  if(phase<=stance)return {offset:(stance*.5-phase)*GUILD_STRIDE_METERS,lift:0,planted:true};
+  const t=(phase-stance)/(1-stance);
+  return {offset:(ease(t)-.5)*stance*GUILD_STRIDE_METERS,lift:Math.sin(Math.PI*t),planted:false};
+}
+
+function guildSeatFit(contact, seatHeight, floor=0) {
+  const span=Math.max(.12,contact.footY-contact.hipY);
+  const height=(seatHeight-floor)/span;
+  return {height, width:height*.80, centerY:seatHeight+(contact.hipY-.5)*height,
+    centerRight:(.5-contact.hipX)*height*.80};
+}
+
+function createGuildDeskRoute(seat) {
+  // A curved approach goes around the OUTSIDE of the chair, ending beside
+  // it. The actor then turns in place and settles into the physical seat.
+  const points=[{x:-1.10,z:2.18},{x:.40,z:2.20},{x:seat.x+.84,z:2.18},{x:seat.x+.40,z:seat.z-.10}];
+  const cubic=t=>{
+    const n=1-t, p=[n*n*n,3*n*n*t,3*n*t*t,t*t*t];
+    return {x:p.reduce((sum,v,i)=>sum+v*points[i].x,0),z:p.reduce((sum,v,i)=>sum+v*points[i].z,0)};
+  };
+  const samples=[{...cubic(0),distance:0}];
+  for(let i=1;i<=72;i++){
+    const next=cubic(i/72),prev=samples[i-1];
+    samples.push({...next,distance:prev.distance+Math.hypot(next.x-prev.x,next.z-prev.z)});
+  }
+  const end=samples.at(-1), approach=samples.at(-2);
+  const heading=Math.atan2(end.x-approach.x,end.z-approach.z);
+  function walkAt(distance) {
+    const i=samples.findIndex(a=>a.distance>=distance);
+    const hi=Math.max(1,i<0?samples.length-1:i), a=samples[hi-1],b=samples[hi];
+    const t=clamp01((distance-a.distance)/(b.distance-a.distance||1));
+    return {x:lerp(a.x,b.x,t),z:lerp(a.z,b.z,t),yaw:Math.atan2(b.x-a.x,b.z-a.z)};
+  }
+  return (time,reduced=false,started=true)=>{
+    if(!started)return {stage:'ready',x:end.x,z:end.z,yaw:Math.PI,distance:0,sit:0};
+    const t=Math.max(0,time);
+    if(reduced||t>=GUILD_DEMO_SIT_END)return {stage:'work',x:seat.x,z:seat.z,yaw:Math.PI,distance:end.distance,sit:1};
+    if(t<GUILD_DEMO_WALK_END){
+      const u=clamp01(t/GUILD_DEMO_WALK_END);
+      // Derivative ramps to zero at both ends without crawling the whole route.
+      const ramp=.17;
+      const progress=u<ramp ? u*u/(2*ramp*(1-ramp)) : u>1-ramp
+        ? 1-(1-u)*(1-u)/(2*ramp*(1-ramp)) : (u-ramp/2)/(1-ramp);
+      const d=end.distance*progress;
+      return {stage:'walk',...walkAt(d),distance:d,sit:0};
+    }
+    if(t<GUILD_DEMO_TURN_END){
+      const u=ease(clamp01((t-GUILD_DEMO_WALK_END)/(GUILD_DEMO_TURN_END-GUILD_DEMO_WALK_END)));
+      return {stage:'turn',x:end.x,z:end.z,yaw:heading+wrappedAngle(Math.PI-heading)*u,distance:end.distance,sit:0};
+    }
+    const sit=ease(clamp01((t-GUILD_DEMO_TURN_END)/(GUILD_DEMO_SIT_END-GUILD_DEMO_TURN_END)));
+    return {stage:'sit',x:lerp(end.x,seat.x,sit),z:lerp(end.z,seat.z,sit),yaw:Math.PI,distance:end.distance,sit};
+  };
+}
+
+/* GUILD_SEAT_END */
 /* GUILD_TURNAROUND_START */
 // Full-body anime art: five authored views plus reflected opposite views.
 const TURN_NAMES=['Vesper','Cinder','Orison','Mirren','Lyra','Argus'];
@@ -414,6 +500,42 @@ function guildTurnaroundFrame(name, form, direction) {
   if(row<0)return null;
   const d=((direction%8)+8)%8;
   return {row:row*3+Math.min(2,Math.max(0,form|0)), col:d>4?8-d:d, flip:d>4};
+}
+
+const guildContactCache=new WeakMap();
+function guildSpriteContacts(atlas,name,form,direction) {
+  const frame=guildTurnaroundFrame(name,form,direction);
+  if(!atlas?.complete||!frame)return {hipX:.5,hipY:.743,footY:.944};
+  let found=guildContactCache.get(atlas);
+  if(!found){found=new Map();guildContactCache.set(atlas,found);}
+  const id=frame.row*5+frame.col;
+  if(!found.has(id)){
+    const scratch=document.createElement('canvas');scratch.width=96;scratch.height=144;
+    const painter=scratch.getContext('2d',{willReadFrequently:true});
+    let top=44,sole=141,hipX=.5,hipY=112;
+    try{
+      painter.drawImage(atlas,frame.col*96,frame.row*144,96,144,0,0,96,144);
+      const data=painter.getImageData(0,0,96,144).data;
+      top=144;sole=0;
+      for(let y=0;y<144;y++)for(let x=0;x<96;x++)if(data[(y*96+x)*4+3]>155){
+        top=Math.min(top,y);sole=Math.max(sole,y);
+      }
+      if(sole-top<35){top=44;sole=141;}
+      // The pelvis is just below the bent upper thigh; constrain the
+      // measurement to the torso instead of including an outstretched wing.
+      const proportion={Vesper:.693,Cinder:.696,Orison:.700,Mirren:.712,Lyra:.703,Argus:.698}[name]??.70;
+      hipY=top+(sole-top)*proportion;
+      let sum=0,count=0;
+      for(let y=Math.round(hipY)-4;y<=Math.round(hipY)+4;y++)for(let x=26;x<70;x++)if(data[(y*96+x)*4+3]>155){
+        sum+=x;count++;
+      }
+      if(count)hipX=.5+((sum/count-48)*(104/96))/144;
+      if(frame.col===2||frame.col===3)hipX-=.032;
+    }catch{/* Use the anatomically safe defaults for restricted file origins. */}
+    found.set(id,{hipX,hipY:(10+164*hipY/144)/180,footY:(10+164*sole/144)/180});
+  }
+  const info=found.get(id);
+  return frame.flip?{...info,hipX:1-info.hipX}:info;
 }
 
 function guildTailTarget(action,seated=false) {
@@ -456,7 +578,7 @@ function drawGumihoTails(ctx,form,action,seconds,reduced=false,spread=0) {
   }
 }
 
-function paintGuildTurnaround(ctx,atlas,name,form,direction,action,seconds,reduced=false,seatedAtlas=null,preferSeat=false,tailSpread=0) {
+function paintGuildTurnaround(ctx,atlas,name,form,direction,action,seconds,reduced=false,seatedAtlas=null,preferSeat=false,tailSpread=0,worldDistance=null) {
   if(!atlas?.complete || atlas.naturalWidth!==480 || atlas.naturalHeight!==2592)return false;
   const frame=guildTurnaroundFrame(name,form,direction);
   const seat=(preferSeat||action==='work')&&seatedAtlas?.complete&&seatedAtlas.naturalWidth===480&&seatedAtlas.naturalHeight===2592;
@@ -465,9 +587,9 @@ function paintGuildTurnaround(ctx,atlas,name,form,direction,action,seconds,reduc
   const [sw,sh]=TURN_CELL,sx=frame.col*sw,sy=frame.row*sh;
   const moving=action==='walk'&&!reduced, working=action==='work'||action==='focus';
   // A planted-foot step pair, sampled from the same illustrated silhouette.
-  const phase=reduced?0:seconds*11.5;
-  const step=Math.sin(phase), opposite=Math.sin(phase+Math.PI);
-  const bounce=moving?Math.abs(Math.sin(phase)) * -3:reduced||seat?0:Math.sin(seconds*2.3)*.9;
+  const stride=typeof worldDistance==='number' ? worldDistance : seconds*1.3;
+  const left=guildFootContact(stride,0),right=guildFootContact(stride,1);
+  const bounce=moving?-(left.lift+right.lift)*1.25:reduced||seat?0:Math.sin(seconds*2.3)*.55;
   const w=104,h=seat?164:158,y=174-h;
   const pose=action==='work'&&!seat?15:0;
   ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
@@ -481,15 +603,15 @@ function paintGuildTurnaround(ctx,atlas,name,form,direction,action,seconds,reduc
     // heel lift and stride; the torso remains a single coherent illustration.
     const skirt=Math.round(sh*.76), torsoH=skirt*h/sh;
     const cutPad=3;
-    const feet=(left,p)=>{
-      const a=left?0:sw/2;
-      const bottom=(Math.max(0,p)*5), shift=p*(frame.col===2?5:2.4);
+    const feet=(isLeft,contact)=>{
+      const a=isLeft?0:sw/2;
+      const bottom=contact.lift*5.4, shift=contact.offset*([15,75,106,75,15][frame.col]??15);
       ctx.save();ctx.translate(shift,-bottom);
       ctx.drawImage(atlas,sx+a,sy+skirt-cutPad,sw/2,sh-skirt+cutPad,
         dx+(a/sw)*w,torsoH-cutPad*h/sh,w/2,(sh-skirt+cutPad)*h/sh);
       ctx.restore();
     };
-    if(step<0){feet(true,step);feet(false,opposite);}else{feet(false,opposite);feet(true,step);}
+    if(left.planted){feet(true,left);feet(false,right);}else{feet(false,right);feet(true,left);}
     ctx.drawImage(atlas,sx,sy,sw,skirt,dx,0,w,torsoH);
   }else if(working){
     // Keep the hips anchored while the shoulders lean toward the desk.
@@ -569,6 +691,7 @@ roomSeated.onload=()=>{if($('detail').open)renderDetailTurn();};
 roomAtlas.onload=()=>{renderRosterTurns();renderLobby();if($('detail').open)renderDetailTurn();};
 
 const roomForms=new Map();
+const DEMO_SEAT={x:1.46,z:1.11}, demoDeskRoute=createGuildDeskRoute(DEMO_SEAT);
 let vesperSitting=true,vesperTailSpread=0,workerTailSpread=0,tailLast=null,room3d=null,room3dTried=false;
 $('vesperPose').onclick=()=>{vesperSitting=!vesperSitting;$('vesperPose').textContent=vesperSitting?'Stand up':'Sit down';};
 
@@ -617,36 +740,43 @@ const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
 let motionStart=performance.now(), motionDispatched=false, motionApproved=false, motionRevision=false, motionFocus='Cinder', lastDraw=0;
 function renderGuildPreview(now) {
   const elapsed=Math.max(0,now-motionStart)/1000, reduced=motionPreference.matches;
-  const walkEnd=2.6, walking=motionDispatched&&!motionApproved&&!reduced&&elapsed<walkEnd;
-  const first=Math.min(1,elapsed/1.45), second=Math.min(1,Math.max(0,elapsed-1.45)/1.15);
-  const x=walking?20+first*45:65, y=walking?82-second*7:75;
-  const mode=!motionDispatched?'idle':motionApproved?'done':walking?'walk':motionRevision?'blocked':motionFocus==='Argus'?'focus':'work';
+  const journey=demoDeskRoute(elapsed,reduced,motionDispatched);
+  const walking=!motionApproved&&journey.stage==='walk';
+  const seated=journey.stage==='work'||(journey.stage==='sit'&&journey.sit>.52);
+  const movingDirection=directionForGuildAngle(journey.yaw-Math.atan2(8.05-journey.x,8.75-journey.z));
+  const mode=!motionDispatched?'idle':motionApproved?'done':
+    walking?'walk':motionRevision?'blocked':journey.stage!=='work'?'idle':motionFocus==='Argus'?'focus':'work';
+  const x=walking?20+Math.min(1,journey.distance/3.6)*45:65;
+  const y=walking?82-Math.min(1,journey.distance/3.6)*7:75;
   cinderCanvas.style.left=x+'%';
   cinderCanvas.style.top=y+'%';
-  const movingDirection=walking?(elapsed<1.45?2:3):1;
   const delta=tailLast===null ? 0 : Math.max(0,(now-tailLast)/1000);
   tailLast=now;
   vesperTailSpread=advanceGuildTails(vesperTailSpread,vesperSitting?0:1,delta,reduced);
   workerTailSpread=advanceGuildTails(workerTailSpread,guildTailTarget(mode,mode==='work'),delta,reduced);
-  if(!paintGuildTurnaround(cinderCtx,roomAtlas,motionFocus,motionFocus==='Vesper'?visibleVesperForm():roomForms.get(motionFocus)??1,movingDirection,mode,elapsed,reduced,roomSeated,mode==='work',workerTailSpread))
+  const form=motionFocus==='Vesper'?visibleVesperForm():roomForms.get(motionFocus)??1;
+  if(!paintGuildTurnaround(cinderCtx,roomAtlas,motionFocus,form,movingDirection,mode,elapsed,reduced,roomSeated,seated,workerTailSpread,journey.distance))
     paintGuildActor(cinderCtx,motionFocus,mode,elapsed,1,reduced);
   const vMode=vesperSitting?'work':motionDispatched&&elapsed>1?'focus':'idle';
-  if(!paintGuildTurnaround(vesperCtx,roomAtlas,'Vesper',visibleVesperForm(),0,vMode,elapsed+.25,reduced,roomSeated,vesperSitting,vesperTailSpread))
+  const directionV=vesperSitting?3:0;
+  if(!paintGuildTurnaround(vesperCtx,roomAtlas,'Vesper',visibleVesperForm(),directionV,vMode,elapsed+.25,reduced,roomSeated,vesperSitting,vesperTailSpread))
     paintGuildActor(vesperCtx,'Vesper',vMode,elapsed+.25,1,reduced);
-  const label=!motionDispatched?'Awaiting mission approval':motionApproved?'Delivery approved':walking?motionFocus+' is walking to the desk':motionRevision?'Waiting on revision':motionFocus==='Argus'?'Argus is on camera lookout (demo)':motionFocus+' is working at the desk';
+  const label=!motionDispatched?'Awaiting mission approval':motionApproved?'Delivery approved':walking?motionFocus+' is walking to the desk':journey.stage==='turn'?'Turning toward the desk':journey.stage==='sit'?'Sitting down':motionRevision?'Waiting on revision':motionFocus==='Argus'?'Argus is on camera lookout (demo)':motionFocus+' is working at the desk';
   if($('motionLabel').textContent!==label)$('motionLabel').textContent=label;
   if(!room3dTried&&$('floorPanel').getBoundingClientRect().width&&globalThis.GuildRoom3D){
     room3dTried=true;
     room3d=globalThis.GuildRoom3D.createGuildRoom(document.querySelector('.floor'),$('floorVesper'),$('floorCinder'));
   }
-  if(room3d)room3d.render({elapsed,walking,mode,focus:motionFocus,reduced,vesperSitting});
+  if(room3d)room3d.render({elapsed,mode,focus:motionFocus,reduced,vesperSitting,journey,
+    workerContact:seated?guildSpriteContacts(roomSeated,motionFocus,form,movingDirection):null,
+    vesperContact:vesperSitting?guildSpriteContacts(roomSeated,'Vesper',visibleVesperForm(),directionV):null});
   else if(motionFocus==='Vesper')$('floorVesper').style.visibility='hidden';else $('floorVesper').style.visibility='visible';
   const prop=motionFocus==='Cinder'?'screen':motionFocus==='Argus'?'camera':'paper';
   document.querySelectorAll('[data-bench-prop]').forEach(e=>{e.hidden=e.dataset.benchProp!==prop;e.style.display=e.hidden?'none':'';});
   const working=mode==='work'&&!reduced;
   $('keyTap').style.opacity=working&&Math.floor(elapsed*6)%3===0?'1':'.2';
   $('deskQuill').setAttribute('transform',working?'rotate('+Math.round(Math.sin(elapsed*5)*7)+',6,9)':'');
-  const status=!motionDispatched?'Available':motionApproved?'At desk':walking?'Walking':motionRevision?'Waiting':motionFocus==='Argus'?'On lookout':'Working';
+  const status=!motionDispatched?'Available':motionApproved?'At desk':walking?'Walking':journey.stage==='turn'?'Turning':journey.stage==='sit'?'Taking a seat':motionRevision?'Waiting':motionFocus==='Argus'?'On lookout':'Working';
   if($('deskStatus').textContent!==status)$('deskStatus').textContent=status;
 }
 function motionTick(now){if(now-lastDraw>39){lastDraw=now;if(!$('floorPanel').hidden)renderGuildPreview(now)}requestAnimationFrame(motionTick)}

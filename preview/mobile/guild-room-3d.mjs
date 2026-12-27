@@ -1,3 +1,4 @@
+import { guildSeatFit } from "../../src/shared/guildSeatMotion.mjs";
 /* Original Guild room scene for the standalone preview. Bundled locally with Three.js. */
 import {
   BoxGeometry, CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial,
@@ -163,12 +164,18 @@ export function createGuildRoom(container, vesperCanvas, workerCanvas) {
   }
   const va=actor(vesperCanvas), wa=actor(workerCanvas);
   const vector=new Vector3();
-  function place(sprite,x,z,visible){
+  function place(sprite,x,z,visible,contact=null,sit=0){
     sprite.mesh.visible=visible;sprite.shadow.visible=visible;
-    sprite.mesh.position.set(x,.824,z);
-    // Upright billboard: rotate toward the camera in yaw, but keep feet on
-    // the floor rather than tilting the figure into the desktop surface.
-    sprite.mesh.rotation.set(0,Math.atan2(camera.position.x-x,camera.position.z-z),0);
+    const yaw=Math.atan2(camera.position.x-x,camera.position.z-z);
+    // Anchor actual hips to the cushion and soles to the floor. The artwork
+    // has real seated knees; scaling from the anatomical segment preserves it.
+    const fit=contact?guildSeatFit(contact,.466,.024):null;
+    const height=fit?.height??(1.70-.27*sit), width=fit?.width??1.36;
+    const cy=fit?.centerY??(height*.483+.022);
+    const right=fit?.centerRight??0;
+    sprite.mesh.scale.set(width/1.36,height/1.70,1);
+    sprite.mesh.position.set(x+Math.cos(yaw)*right,cy,z-Math.sin(yaw)*right);
+    sprite.mesh.rotation.set(0,yaw,0);
     sprite.shadow.position.set(x,.029,z);
     sprite.texture.needsUpdate=true;
   }
@@ -203,15 +210,15 @@ export function createGuildRoom(container, vesperCanvas, workerCanvas) {
     lastKey=!reduced&&mode==='work'&&kind==='screen'?Math.floor(elapsed*6)%keys.length:-1;
     if(lastKey>=0)keys[lastKey].material=material('#f4c38a','#c3805c');
     pen.rotation.y=.41+(!reduced&&mode==='work'?Math.sin(elapsed*4)*.12:0);
-    const seatZ=w.z+.94;
-    const part1=Math.min(1,elapsed/1.45),part2=Math.min(1,Math.max(0,elapsed-1.45)/1.15);
-    const workerX=walking ? -1.10+part1*(w.x+1.24) : w.x+.14;
-    const workerZ=walking ? 2.20-part2*(2.20-seatZ) : mode==='work'?seatZ:seatZ+.17;
-    const vesperSitting=state.vesperSitting;
-    place(va,vesperSitting?v.x:v.x-.39,vesperSitting?v.z+.80:v.z+.99,focus!=='Vesper');
-    place(wa,workerX,workerZ,true);
-    chairV.position.z=vesperSitting?v.z+.80:v.z+.68;
-    chairW.position.z=mode==='work'?seatZ:seatZ-.10;
+    const seatZ=w.z+.94, seatX=w.x+.14, vesperSitting=state.vesperSitting;
+    const j=state.journey;
+    place(va,vesperSitting?v.x:v.x-.40,vesperSitting?v.z+.84:v.z+1.01,
+      focus!=='Vesper',state.vesperContact);
+    place(wa,j.x,j.z,true,state.workerContact,j.sit);
+    // The chair does not chase a moving actor. It is at the destination
+    // before the turn, and its cushion shares the same anchor as the hips.
+    chairV.position.z=v.z+.84;
+    chairW.position.set(seatX,0,seatZ);
     r.shadowMap.needsUpdate=dirty;
     r.render(scene,camera);dirty=false;
   }

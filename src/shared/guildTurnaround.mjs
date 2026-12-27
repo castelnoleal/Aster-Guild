@@ -1,3 +1,4 @@
+import { guildFootContact } from "./guildSeatMotion.mjs";
 // Full-body anime art: five authored views plus reflected opposite views.
 export const TURN_NAMES=['Vesper','Cinder','Orison','Mirren','Lyra','Argus'];
 export const TURN_CELL=[96,144];
@@ -11,6 +12,42 @@ export function guildTurnaroundFrame(name, form, direction) {
   if(row<0)return null;
   const d=((direction%8)+8)%8;
   return {row:row*3+Math.min(2,Math.max(0,form|0)), col:d>4?8-d:d, flip:d>4};
+}
+
+const guildContactCache=new WeakMap();
+export function guildSpriteContacts(atlas,name,form,direction) {
+  const frame=guildTurnaroundFrame(name,form,direction);
+  if(!atlas?.complete||!frame)return {hipX:.5,hipY:.743,footY:.944};
+  let found=guildContactCache.get(atlas);
+  if(!found){found=new Map();guildContactCache.set(atlas,found);}
+  const id=frame.row*5+frame.col;
+  if(!found.has(id)){
+    const scratch=document.createElement('canvas');scratch.width=96;scratch.height=144;
+    const painter=scratch.getContext('2d',{willReadFrequently:true});
+    let top=44,sole=141,hipX=.5,hipY=112;
+    try{
+      painter.drawImage(atlas,frame.col*96,frame.row*144,96,144,0,0,96,144);
+      const data=painter.getImageData(0,0,96,144).data;
+      top=144;sole=0;
+      for(let y=0;y<144;y++)for(let x=0;x<96;x++)if(data[(y*96+x)*4+3]>155){
+        top=Math.min(top,y);sole=Math.max(sole,y);
+      }
+      if(sole-top<35){top=44;sole=141;}
+      // The pelvis is just below the bent upper thigh; constrain the
+      // measurement to the torso instead of including an outstretched wing.
+      const proportion={Vesper:.693,Cinder:.696,Orison:.700,Mirren:.712,Lyra:.703,Argus:.698}[name]??.70;
+      hipY=top+(sole-top)*proportion;
+      let sum=0,count=0;
+      for(let y=Math.round(hipY)-4;y<=Math.round(hipY)+4;y++)for(let x=26;x<70;x++)if(data[(y*96+x)*4+3]>155){
+        sum+=x;count++;
+      }
+      if(count)hipX=.5+((sum/count-48)*(104/96))/144;
+      if(frame.col===2||frame.col===3)hipX-=.032;
+    }catch{/* Use the anatomically safe defaults for restricted file origins. */}
+    found.set(id,{hipX,hipY:(10+164*hipY/144)/180,footY:(10+164*sole/144)/180});
+  }
+  const info=found.get(id);
+  return frame.flip?{...info,hipX:1-info.hipX}:info;
 }
 
 export function guildTailTarget(action,seated=false) {
@@ -53,7 +90,7 @@ export function drawGumihoTails(ctx,form,action,seconds,reduced=false,spread=0) 
   }
 }
 
-export function paintGuildTurnaround(ctx,atlas,name,form,direction,action,seconds,reduced=false,seatedAtlas=null,preferSeat=false,tailSpread=0) {
+export function paintGuildTurnaround(ctx,atlas,name,form,direction,action,seconds,reduced=false,seatedAtlas=null,preferSeat=false,tailSpread=0,worldDistance=null) {
   if(!atlas?.complete || atlas.naturalWidth!==480 || atlas.naturalHeight!==2592)return false;
   const frame=guildTurnaroundFrame(name,form,direction);
   const seat=(preferSeat||action==='work')&&seatedAtlas?.complete&&seatedAtlas.naturalWidth===480&&seatedAtlas.naturalHeight===2592;
@@ -62,9 +99,9 @@ export function paintGuildTurnaround(ctx,atlas,name,form,direction,action,second
   const [sw,sh]=TURN_CELL,sx=frame.col*sw,sy=frame.row*sh;
   const moving=action==='walk'&&!reduced, working=action==='work'||action==='focus';
   // A planted-foot step pair, sampled from the same illustrated silhouette.
-  const phase=reduced?0:seconds*11.5;
-  const step=Math.sin(phase), opposite=Math.sin(phase+Math.PI);
-  const bounce=moving?Math.abs(Math.sin(phase)) * -3:reduced||seat?0:Math.sin(seconds*2.3)*.9;
+  const stride=typeof worldDistance==='number' ? worldDistance : seconds*1.3;
+  const left=guildFootContact(stride,0),right=guildFootContact(stride,1);
+  const bounce=moving?-(left.lift+right.lift)*1.25:reduced||seat?0:Math.sin(seconds*2.3)*.55;
   const w=104,h=seat?164:158,y=174-h;
   const pose=action==='work'&&!seat?15:0;
   ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
@@ -78,15 +115,15 @@ export function paintGuildTurnaround(ctx,atlas,name,form,direction,action,second
     // heel lift and stride; the torso remains a single coherent illustration.
     const skirt=Math.round(sh*.76), torsoH=skirt*h/sh;
     const cutPad=3;
-    const feet=(left,p)=>{
-      const a=left?0:sw/2;
-      const bottom=(Math.max(0,p)*5), shift=p*(frame.col===2?5:2.4);
+    const feet=(isLeft,contact)=>{
+      const a=isLeft?0:sw/2;
+      const bottom=contact.lift*5.4, shift=contact.offset*([15,75,106,75,15][frame.col]??15);
       ctx.save();ctx.translate(shift,-bottom);
       ctx.drawImage(atlas,sx+a,sy+skirt-cutPad,sw/2,sh-skirt+cutPad,
         dx+(a/sw)*w,torsoH-cutPad*h/sh,w/2,(sh-skirt+cutPad)*h/sh);
       ctx.restore();
     };
-    if(step<0){feet(true,step);feet(false,opposite);}else{feet(false,opposite);feet(true,step);}
+    if(left.planted){feet(true,left);feet(false,right);}else{feet(false,right);feet(true,left);}
     ctx.drawImage(atlas,sx,sy,sw,skirt,dx,0,w,torsoH);
   }else if(working){
     // Keep the hips anchored while the shoulders lean toward the desk.

@@ -5,6 +5,7 @@ export const TURN_LABELS: string[];
 export function directionForGuildAngle(angle: number): number;
 export function guildTurnaroundFrame(name: string, form: number, direction: number): {row:number;col:number;flip:boolean}|null;
 export function drawGumihoTails(ctx: CanvasRenderingContext2D, form:number, action:GuildAction, seconds:number, reduced?:boolean, spread?:number):void;
+export function guildSpriteContacts(atlas:HTMLImageElement|null,name:string,form:number,direction:number):{hipX:number;hipY:number;footY:number};
 export function guildTailTarget(action:GuildAction, seated?:boolean):number;
 export function advanceGuildTails(value:number,target:number,delta:number,reduced?:boolean):number;
-export function paintGuildTurnaround(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement|null, name: string, form: number, direction: number, action: GuildAction, seconds: number, reduced?: boolean, seatedAtlas?: HTMLImageElement|null, preferSeat?: boolean, tailSpread?: number): boolean;
+export function paintGuildTurnaround(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement|null, name: string, form: number, direction: number, action: GuildAction, seconds: number, reduced?: boolean, seatedAtlas?: HTMLImageElement|null, preferSeat?: boolean, tailSpread?: number, worldDistance?: number|null): boolean;

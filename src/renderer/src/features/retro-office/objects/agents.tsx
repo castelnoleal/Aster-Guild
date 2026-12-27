@@ -20,7 +20,8 @@ import { AgentModelProps } from "@/features/retro-office/objects/types";
 import { guildFamiliarFor } from "@shared/guildFamiliar";
 import { guildAction, guildActorForm, paintGuildActor } from "@shared/guildMotion.mjs";
 
-import { advanceGuildTails, directionForGuildAngle, guildTailTarget, paintGuildTurnaround } from "@shared/guildTurnaround.mjs";
+import { advanceGuildTails, directionForGuildAngle, guildTailTarget, guildSpriteContacts, paintGuildTurnaround } from "@shared/guildTurnaround.mjs";
+import { guildSeatFit, wrappedAngle } from "@shared/guildSeatMotion.mjs";
 import { guildFormOverride } from "./guildFormOverride";
 import guildSeatedAtlasUrl from "@/assets/guild/familiar-seated.webp";
 import { vesperForm, vesperModelKey } from "@shared/guildMission.mjs";
@@ -159,7 +160,7 @@ export const AgentModel = memo(function AgentModel({
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.generateMipmaps = false;
     texture.minFilter = THREE.LinearFilter;
-    return { ctx, texture, atlas: actorAtlas(), seated: seatedAtlas(), tailSpread: 0, tailTime: -1, lastFrame: -1 };
+    return { ctx, texture, atlas: actorAtlas(), seated: seatedAtlas(), tailSpread: 0, tailTime: -1, lastFrame: -1, lastX: Number.NaN, lastZ:0, distance:0, sit:0, lastTime:-1 };
   }, [familiar]);
   const reduceMotion = useRef(false);
   useEffect(() => {
@@ -174,6 +175,7 @@ export const AgentModel = memo(function AgentModel({
     };
   }, [familiarRig]);
 
+  const familiarPlane = useRef<THREE.Mesh>(null);
   const leftArmRef = useRef<THREE.Group>(null);
   const rightArmRef = useRef<THREE.Group>(null);
   const leftLegRef = useRef<THREE.Group>(null);
@@ -287,6 +289,7 @@ export const AgentModel = memo(function AgentModel({
         ? Math.sin(frameValue * 0.03) * 0.01
         : 0;
     groupRef.current.position.y = familiarRig ? 0 : bounce + breathe;
+    if (familiarRig) groupRef.current.rotation.x = 0;
     if (familiar && familiarRig) {
       // Keep the original position, route, interaction and task ownership.
       // Only the drawn actor changes; sampling at 20 fps limits texture uploads.
@@ -295,7 +298,18 @@ export const AgentModel = memo(function AgentModel({
         familiarRig.lastFrame = tick;
         const liveAgent = useStore.getState().agents.find(a => a.id === agentId);
         const liveStatus = liveAgent?.status;
-        const action = guildAction(agent.state, agent.status, liveStatus);
+        const timeNow=clock.elapsedTime;
+        const dt=familiarRig.lastTime<0?0:Math.min(.1,Math.max(0,timeNow-familiarRig.lastTime));
+        familiarRig.lastTime=timeNow;
+        const visualX=groupRef.current.position.x, visualZ=groupRef.current.position.z;
+        const moved=Math.hypot(visualX-familiarRig.lastX,visualZ-familiarRig.lastZ);
+        familiarRig.lastX=visualX;familiarRig.lastZ=visualZ;
+        if(agent.state==="walking"&&Number.isFinite(moved)&&moved<.38)familiarRig.distance+=moved;
+        const targetSit=agent.state==="sitting"?1:0;
+        familiarRig.sit=reduceMotion.current?targetSit:Math.min(1,Math.max(0,familiarRig.sit+(targetSit?1:-1)*dt*2.7));
+        const useSit=familiarRig.sit>.51;
+        let action = guildAction(agent.state, agent.status, liveStatus);
+        if((action==="work"&&!useSit)||(action==="walk"&&moved<.0015)) action="idle";
         const override = guildFormOverride(agentId);
         const form = familiar === "Vesper" ?
           vesperForm(vesperModelKey(liveAgent?.provider,liveAgent?.model),vesperHigherModels(),override) :
@@ -310,7 +324,18 @@ export const AgentModel = memo(function AgentModel({
             guildTailTarget(action, agent.state === "sitting"), delta, reduceMotion.current);
         }
 
-        if (!paintGuildTurnaround(familiarRig.ctx, familiarRig.atlas, familiar, form, direction, action, time, reduceMotion.current, familiarRig.seated, agent.state === "sitting", familiarRig.tailSpread)) {
+        const plane=familiarPlane.current;
+        if(plane){
+          const contact=useSit?guildSpriteContacts(familiarRig.seated,familiar,form,direction):null;
+          const fit=contact?guildSeatFit(contact,.397/AGENT_SCALE,.014/AGENT_SCALE):null;
+          const renderHeight=fit?.height??(.96-.11*familiarRig.sit);
+          const renderWidth=fit?.width??.77;
+          const yaw=wrappedAngle(cameraBearing-groupRef.current.rotation.y);
+          plane.position.set(Math.cos(yaw)*(fit?.centerRight??0),fit?.centerY??renderHeight*.482,-Math.sin(yaw)*(fit?.centerRight??0));
+          plane.rotation.y=yaw;
+          plane.scale.set(renderWidth/.77, renderHeight/.96,1);
+        }
+        if (!paintGuildTurnaround(familiarRig.ctx, familiarRig.atlas, familiar, form, direction, action, time, reduceMotion.current, familiarRig.seated, useSit, familiarRig.tailSpread, familiarRig.distance)) {
           paintGuildActor(familiarRig.ctx, familiar, action, time, 1, reduceMotion.current);
         }
         familiarRig.texture.needsUpdate = true;
@@ -810,12 +835,10 @@ export const AgentModel = memo(function AgentModel({
         <meshBasicMaterial color="#000" transparent opacity={0.2} />
       </mesh>
       {familiarRig ? (
-        <Billboard position={[0, 0.44, 0]}>
-          <mesh>
-            <planeGeometry args={[0.77, 0.96]} />
-            <meshBasicMaterial map={familiarRig.texture} transparent alphaTest={0.15} toneMapped={false} />
-          </mesh>
-        </Billboard>
+        <mesh ref={familiarPlane} position={[0,.46,0]}>
+          <planeGeometry args={[.77,.96]} />
+          <meshBasicMaterial map={familiarRig.texture} transparent alphaTest={.15} toneMapped={false} />
+        </mesh>
       ) : (
       <>
       <group ref={rightLegRef} position={[-0.045, 0.1, 0]}>

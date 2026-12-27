@@ -508,7 +508,7 @@ type FurnitureLists = ReturnType<typeof deriveFurnitureLists>;
 
 function useAgentTick(
   agents: SceneActor[],
-  deskLocations: { x: number; y: number }[],
+  deskLocations: { x: number; y: number; facing?: number }[],
   assignedDeskIndexByAgentId: Record<string, number> = {},
   gymWorkoutLocations: {
     x: number;
@@ -1738,8 +1738,8 @@ function useAgentTick(
             } else if (agent.interactionTarget === "meeting_room") {
               nf = agent.facing;
             } else if (agent.interactionTarget === "desk") {
-              // DevLabs: seated at the chair, facing the desk and monitor (north).
-              nf = Math.PI;
+              const index = deskByAgentRef.current.get(agent.id);
+              nf = (index === undefined ? undefined : deskLocations[index]?.facing) ?? Math.PI;
             }
           } else if (agent.status === "error") {
             ns = "standing";

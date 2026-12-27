@@ -1,6 +1,9 @@
+import { guildDeskPose } from "@shared/guildSeatMotion.mjs";
 import { CANVAS_H, CANVAS_W } from "@/features/retro-office/core/constants";
 import {
   getItemBounds,
+  getItemBaseSize,
+  getItemRotationRadians,
   ITEM_FOOTPRINT,
   ITEM_METADATA,
   snap,
@@ -300,11 +303,21 @@ export function astar(
   return [];
 }
 
-export const getDeskLocations = (items: FurnitureItem[]) =>
-  items
-    .filter((item) => item.type === "desk_cubicle")
-    // DevLabs: the chair in front of the desk (south side), not the desk top.
-    .map((item) => ({ x: item.x + 39, y: item.y + 50 }));
+export const getDeskLocations = (items: FurnitureItem[]) => {
+  const chairs = items.filter(item => item.type === "chair").map(chair => {
+    const {width,height} = getItemBaseSize(chair);
+    const angle = getItemRotationRadians(chair);
+    const sin = Math.sin(angle), cos = Math.cos(angle);
+    // chairDesk.glb cushion pivot, expressed in canvas units with its 1.2 scale.
+    const localX = 11.165 - width/2, localY = -10.667 - height/2;
+    return {x: chair.x+width/2+localX*cos+localY*sin,
+      y: chair.y+height/2-localX*sin+localY*cos};
+  });
+  return items.filter(item => item.type === "desk_cubicle").map(desk => {
+    const {width,height}=getItemBaseSize(desk);
+    return guildDeskPose({x:desk.x,y:desk.y,w:width,h:height},getItemRotationRadians(desk),chairs);
+  });
+};
 
 export const getMeetingSeatLocations = (items: FurnitureItem[]) => {
   // Meeting seats are inferred from chair placement in the conference area so standup

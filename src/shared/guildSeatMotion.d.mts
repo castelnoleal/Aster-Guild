@@ -1,0 +1,10 @@
+export const GUILD_STRIDE_METERS:number;
+export const GUILD_DEMO_WALK_END:number;
+export const GUILD_DEMO_TURN_END:number;
+export const GUILD_DEMO_SIT_END:number;
+export function wrappedAngle(angle:number):number;
+export function guildDeskPose(desk:{x:number;y:number;w:number;h:number},rotation:number,chairs?:{x:number;y:number}[]):{x:number;y:number;facing:number};
+export function guildFootContact(distance:number,foot:number):{offset:number;lift:number;planted:boolean};
+export type GuildContact={hipX:number;hipY:number;footY:number};
+export function guildSeatFit(contact: GuildContact, seatHeight:number,floor?:number):{height:number;width:number;centerY:number;centerRight:number};
+export function createGuildDeskRoute(seat:{x:number;z:number}):(time:number,reduced?:boolean,started?:boolean)=>{stage:string;x:number;z:number;yaw:number;distance:number;sit:number};
